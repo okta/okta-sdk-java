@@ -827,17 +827,17 @@ See the complete implementation in `integration-tests/src/test/java/com/okta/sdk
 
 In most cases, you won't need to build the SDK from source. If you want to build it yourself, take a look at the [build instructions wiki](https://github.com/okta/okta-sdk-java/wiki/Build-It) (though just cloning the repo and running `mvn install` should get you going).
 
-> **Note**: The SDK uses a large OpenAPI specification file (~84,000 lines). If you encounter memory issues during build:
+> **Note**: The SDK uses a large OpenAPI specification file (~89,000 lines). If you encounter memory issues during build:
 > 
 > 1. Ensure `.mvn/jvm.config` is present with appropriate settings:
 >    ```
 >    -Xmx2g
->    -DmaxYamlCodePoints=3500000
+>    -DmaxYamlCodePoints=5000000
 >    ```
 > 
 > 2. Ensure `.mvn/maven.config` has SnakeYAML limits:
 >    ```
->    -Dsnakeyaml.codepoint.limit=3500000
+>    -Dsnakeyaml.codepoint.limit=5000000
 >    ```
  
 ## Contributing
