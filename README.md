@@ -46,6 +46,9 @@ This repository contains the Okta management SDK for Java. This SDK can be used 
 * Manage user classification with the [User Classification API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/UserClassification/)
 * Manage authenticator enrollments with the [User Authenticator Enrollments API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/UserAuthenticatorEnrollments/)
 * Manage group owners with the [Group Owner API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/GroupOwner/)
+* Manage bot protection with the [Bot Protection API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/BotProtection/)
+* Manage custom telephony providers with the [Custom Telephony Provider API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/CustomTelephonyProvider/)
+* Manage Okta-managed user accounts with the [Okta Managed User Account API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/OktaManagedUserAccount/)
 * Much more!
 
 We also publish these libraries for Java:
@@ -60,7 +63,7 @@ You can learn more on the [Okta + Java][lang-landing] page in our documentation.
 
 This library uses semantic versioning and follows Okta's [library version policy](https://developer.okta.com/code/library-versions/).
 
-:heavy_check_mark: The latest stable major version series is: 25.x.x
+:heavy_check_mark: The latest stable major version series is: 26.x.x
 
 | Version                                                     | Status                                                                                                                                   |
 |-------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
@@ -82,6 +85,7 @@ This library uses semantic versioning and follows Okta's [library version policy
 | 23.x.x                                                      | :heavy_check_mark: Stable ([see changes](https://github.com/okta/okta-sdk-java/releases/tag/okta-sdk-root-23.0.0))                       |
 | 24.x.x                                                      | :heavy_check_mark: Stable ([see changes](https://github.com/okta/okta-sdk-java/releases/tag/okta-sdk-root-24.0.0))                       |
 | 25.x.x                                                      | :heavy_check_mark: Stable ([see v25.0.0](https://github.com/okta/okta-sdk-java/releases/tag/okta-sdk-root-25.0.0), [see v25.0.1](https://github.com/okta/okta-sdk-java/releases/tag/okta-sdk-root-25.0.1), [migration guide](MIGRATING.md#migrating-from-24xx-to-2500)) |
+| 26.x.x                                                      | :heavy_check_mark: Stable ([see v26.0.0](https://github.com/okta/okta-sdk-java/releases/tag/okta-sdk-root-26.0.0), [migration guide](MIGRATING.md#migrating-from-25xx-to-2600)) |
 
 The latest release can always be found on the [releases page][github-releases].
 
@@ -91,8 +95,19 @@ If you're upgrading from a previous version, please review the migration guide:
 
 | From Version | To Version | Migration Guide |
 |--------------|------------|-----------------|
+| 25.x | 26.x | [MIGRATING.md](MIGRATING.md#migrating-from-25xx-to-2600) |
 | 24.x | 25.x | [MIGRATING.md](MIGRATING.md#migrating-from-24xx-to-2500) |
 | 8.x | 10.x | [MIGRATING.md](MIGRATING.md#migrating-from-8xx-to-10xx) |
+
+### Key Changes in v26.x
+
+**v26.0.0 (Major Release)**
+- **OpenAPI Spec Update**: Regenerated from spec 2026.44.0 (`management-minimal.yaml`); 726 operations, up from 699
+- **New APIs**: Bot Protection, Custom Telephony Provider, Okta Managed User Accounts, Disaster Recovery, Interclient Trust Mappings, Identity Source groups, device OS accounts
+- **Breaking Changes**: `PolicyApi.listPolicies` takes `PolicyType`; Email Server, Attack Protection and Agent Pools update-settings models reshaped; `ApplicationCrossAppAccessConnectionsApi` and `OktaPersonalSettingsApi` removed. See the [migration guide](MIGRATING.md#migrating-from-25xx-to-2600)
+- **Unchanged**: `getUser`, `getDevice`, `listUserGroups`, `listDevices` keep their 25.x signatures, and all 25.x spec fixes are carried forward
+
+For details, see the [changelog](CHANGELOG.md#release-v2600---openapi-spec-2026440).
 
 ### Key Changes in v25.x
 
@@ -106,7 +121,7 @@ If you're upgrading from a previous version, please review the migration guide:
 - **Enhanced Test Coverage**: 35 integration test suites
 - **PagedIterable**: New thread-safe pagination (deprecates PaginationUtil)
 
-For detailed information, see the [full changelog](CHANGELOG-v25.0.0.md).
+For detailed information, see the [changelog](CHANGELOG.md#release-v2500---major-sdk-refactoring-and-enhanced-test-coverage).
  
 ## Need help?
 
@@ -248,7 +263,7 @@ userApi.getUser("userId", "application/json", "true");
 [//]: # (method: listAllUsers)
 ```java
 UserApi userApi = new UserApi(client);
-List<User> users = userApi.listUsers("application/json", null, null, 5, null, null, null, null);
+List<User> users = userApi.listUsers(null, null, null, null, null, null, null, null, null, null);
 
 // stream
 users.stream()
@@ -267,10 +282,10 @@ For more examples of handling collections see the [pagination](#pagination) sect
 UserApi userApi = new UserApi(client);
 
 // search by email
-List<User> users = userApi.listUsers("application/json", null, null, 5, null, "profile.email eq \"jcoder@example.com\"", null, null);
+List<User> users = userApi.listUsers(null, null, "profile.email eq \"jcoder@example.com\"", null, null, null, null, null, null, null);
 
 // filter parameter
-userApi.listUsers("application/json",null, null, null, "status eq \"ACTIVE\"",null, null, null);
+userApi.listUsers(null, null, null, null, "status eq \"ACTIVE\"", null, null, null, null, null);
 ```
 [//]: # (end: userSearch)
 
@@ -310,7 +325,7 @@ UpdateUserRequest updateUserRequest = new UpdateUserRequest();
 UserProfile userProfile = new UserProfile();
 userProfile.setNickName("Batman");
 updateUserRequest.setProfile(userProfile);
-userApi.updateUser(user.getId(), updateUserRequest, true);
+userApi.updateUser(user.getId(), updateUserRequest, true, null);
 ```
 [//]: # (end: updateUser)
 
@@ -330,7 +345,7 @@ UpdateUserRequest updateUserRequest = new UpdateUserRequest();
 UserProfile userProfile = new UserProfile();
 userProfile.getAdditionalProperties().put("foo", "bar");
 updateUserRequest.setProfile(userProfile);
-userApi.updateUser(user.getId(), updateUserRequest, true);
+userApi.updateUser(user.getId(), updateUserRequest, true, null);
 ```
 [//]: # (end: updateUserWithCustomAttributes)
 
@@ -353,7 +368,7 @@ userApi.deleteUser(user.getId(), false, null);
 [//]: # (method: listGroups)
 ```java
 GroupApi groupApi = new GroupApi(client);
-List<Group> groups = groupApi.listGroups(null, null, null, 10, null, null, null, null);
+List<Group> groups = groupApi.listGroups(null, null, null, null, null, null, null, null);
 ```
 [//]: # (end: listGroups)
 
@@ -419,7 +434,7 @@ UserFactorApi userFactorApi = new UserFactorApi(client);
 UserFactorSMSProfile UserFactorSMSProfile = new UserFactorSMSProfile();
 UserFactorSMSProfile.setPhoneNumber("555 867 5309");
 UserFactorSMS UserFactorSMS = new UserFactorSMS();
-UserFactorSMS.setProvider(UserFactorProvider.OKTA);
+UserFactorSMS.setProvider(UserFactorProvider.OKTA.name());
 UserFactorSMS.setFactorType(UserFactorType.SMS);
 UserFactorSMS.setProfile(UserFactorSMSProfile);
 userFactorApi.enrollFactor("userId", UserFactorSMS, true, "templateId", 30, true, null);
@@ -488,7 +503,7 @@ BookmarkApplication bookmarkApp = (BookmarkApplication) applicationApi.getApplic
 [//]: # (method: listApplications)
 ```java
 ApplicationApi applicationApi = new ApplicationApi(client);
-List<Application> applications = applicationApi.listApplications(null, null, true, null, null, null, true);
+List<Application> applications = applicationApi.listApplications(null, null, true, null, null, null, null, true);
 ```
 [//]: # (end: listApplications)
 
@@ -507,9 +522,33 @@ Policy policy =
 [//]: # (method: listPolicies)
 ```java
 PolicyApi policyApi = new PolicyApi(client);
-List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD.name(), LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
+List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD, LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
 ```
 [//]: # (end: listPolicies)
+
+### Get Bot Protection Configuration
+
+[//]: # (method: getBotProtection)
+```java
+BotProtectionApi botProtectionApi = new BotProtectionApi(client);
+BotProtectionConfiguration config = botProtectionApi.getBotProtectionConfiguration();
+
+// DISABLED, LOG_ONLY or ENFORCED
+BotProtectionMode mode = config.getMode();
+```
+[//]: # (end: getBotProtection)
+
+### List Okta-Managed User Accounts
+
+[//]: # (method: listOktaManagedUserAccounts)
+```java
+OktaManagedUserAccountApi accountApi = new OktaManagedUserAccountApi(client);
+
+// limit, after (cursor), match (optional filter)
+List<OktaManagedUserAccountResponse> accounts =
+    accountApi.listOktaManagedUserAccounts(20, null, null);
+```
+[//]: # (end: listOktaManagedUserAccounts)
 
 ### List System Logs
 [//]: # (method: listSysLogs)
@@ -532,13 +571,13 @@ ApiClient apiClient = buildApiClient("orgBaseUrl", "apiKey");
 
 // Create a User
 String email = "joe.coder+" + UUID.randomUUID() + "@example.com";
-UserProfile userProfile = new com.okta.sdk.resource.model.UserProfile()
+UserProfile userProfile = new UserProfile()
     .firstName("Joe")
     .lastName("Coder")
     .email(email)
     .mobilePhone("1234567890")
     .login(email);
-com.okta.sdk.resource.model.CreateUserRequest createUserRequest = new com.okta.sdk.resource.model.CreateUserRequest();
+CreateUserRequest createUserRequest = new CreateUserRequest();
 createUserRequest.setProfile(userProfile);
 List<com.okta.sdk.resource.client.Pair> queryParams = new ArrayList<com.okta.sdk.resource.client.Pair>();
 queryParams.addAll(client.parameterToPair("activate", "true"));
@@ -577,15 +616,15 @@ Collections can be fetched with the new `PagedIterable` for automatic, thread-sa
 ```java
 UserApi userApi = new UserApi(client);
 
-// Lazy iteration - memory efficient
-PagedIterable<User> users = userApi.listUsersPagedIterable(null, null, 200, null, null, null, null);
+// listUsersPaged(contentType, search, filter, q, after, limit, sortBy, sortOrder, fields, expand)
+Iterable<User> users = userApi.listUsersPaged(null, null, null, null, null, 200, null, null, null, null);
 for (User user : users) {
     System.out.println("User: " + user.getProfile().getLogin());
 }
 
 // Or collect all users
 List<User> allUsers = new ArrayList<>();
-for (User user : userApi.listUsersPagedIterable(null, null, 200, null, null, null, null)) {
+for (User user : userApi.listUsersPaged(null, null, null, null, null, 200, null, null, null, null)) {
     allUsers.add(user);
 }
 ```
@@ -598,12 +637,12 @@ for (User user : userApi.listUsersPagedIterable(null, null, 200, null, null, nul
 UserApi userApi = new UserApi(client);
 
 // Filter by status
-for (User user : userApi.listUsersPagedIterable(null, null, 200, "status eq \"ACTIVE\"", null, null, null)) {
+for (User user : userApi.listUsersPaged(null, null, "status eq \"ACTIVE\"", null, null, 200, null, null, null, null)) {
     System.out.println(user.getProfile().getEmail());
 }
 
 // Search by email prefix
-for (User user : userApi.listUsersPagedIterable(null, null, 200, null, "profile.email sw \"admin\"", null, null)) {
+for (User user : userApi.listUsersPaged(null, "profile.email sw \"admin\"", null, null, null, 200, null, null, null, null)) {
     System.out.println(user.getProfile().getEmail());
 }
 ```
@@ -617,16 +656,17 @@ for (User user : userApi.listUsersPagedIterable(null, null, 200, null, "profile.
 
 #### Legacy Approach (Deprecated)
 
-> ⚠️ **Deprecated:** The `PaginationUtil.getAfter()` method is deprecated and will be **removed in v26.0.0**. Please migrate to the `PagedIterable` approach above.
+> ⚠️ **Deprecated:** The `PaginationUtil.getAfter()` method is deprecated and will be **removed in a future major release**. Please migrate to the `PagedIterable` approach above.
 
 [//]: # (method: paginate)
 ```java
-// DEPRECATED - Use PagedIterable instead (will be removed in v26.0.0)
 UserApi userApi = new UserApi(client);
 List<User> users = new ArrayList<>();
 String after = null;
+
+// DEPRECATED - Use PagedIterable instead (will be removed in a future major release)
 do {
-    users.addAll(userApi.listUsers("application/json",null, after, 200, null, null, null, null));
+    users.addAll(userApi.listUsers(null, null, null, null, null, null, null, after, null, null));
     after = PaginationUtil.getAfter(userApi.getApiClient()); // Deprecated!
 } while (StringUtils.isNotBlank(after));
 ```
@@ -827,17 +867,17 @@ See the complete implementation in `integration-tests/src/test/java/com/okta/sdk
 
 In most cases, you won't need to build the SDK from source. If you want to build it yourself, take a look at the [build instructions wiki](https://github.com/okta/okta-sdk-java/wiki/Build-It) (though just cloning the repo and running `mvn install` should get you going).
 
-> **Note**: The SDK uses a large OpenAPI specification file (~84,000 lines). If you encounter memory issues during build:
+> **Note**: The SDK uses a large OpenAPI specification file (~89,000 lines). If you encounter memory issues during build:
 > 
 > 1. Ensure `.mvn/jvm.config` is present with appropriate settings:
 >    ```
 >    -Xmx2g
->    -DmaxYamlCodePoints=3500000
+>    -DmaxYamlCodePoints=5000000
 >    ```
 > 
 > 2. Ensure `.mvn/maven.config` has SnakeYAML limits:
 >    ```
->    -Dsnakeyaml.codepoint.limit=3500000
+>    -Dsnakeyaml.codepoint.limit=5000000
 >    ```
  
 ## Contributing

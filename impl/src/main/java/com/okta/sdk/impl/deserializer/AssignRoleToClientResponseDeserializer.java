@@ -15,7 +15,7 @@
  */
 package com.okta.sdk.impl.deserializer;
 
-import com.okta.sdk.resource.model.AssignRoleToClient200Response;
+import com.okta.sdk.resource.model.ListRolesForClient200ResponseInner;
 import com.okta.sdk.resource.model.LifecycleStatus;
 import com.okta.sdk.resource.model.LinksCustomRoleResponse;
 import com.okta.sdk.resource.model.RoleAssignmentType;
@@ -23,50 +23,50 @@ import com.okta.sdk.resource.model.RoleType;
 import com.okta.sdk.resource.model.StandardRoleEmbedded;
 
 /**
- * Custom JSON deserializer for AssignRoleToClient200Response.
+ * Custom JSON deserializer for ListRolesForClient200ResponseInner.
  * 
  * <p>The Okta API uses the 'type' field as a discriminator for role assignments.
  * Since the generated StandardRole and CustomRole classes don't extend
- * AssignRoleToClient200Response, Jackson's default polymorphic
+ * ListRolesForClient200ResponseInner, Jackson's default polymorphic
  * deserialization fails with "not a subtype" errors.</p>
  * 
  * @see AbstractRoleAssignmentDeserializer
  */
-public class AssignRoleToClientResponseDeserializer extends AbstractRoleAssignmentDeserializer<AssignRoleToClient200Response> {
+public class AssignRoleToClientResponseDeserializer extends AbstractRoleAssignmentDeserializer<ListRolesForClient200ResponseInner> {
 
     private static final long serialVersionUID = 1L;
 
     public AssignRoleToClientResponseDeserializer() {
-        super(AssignRoleToClient200Response.class);
+        super(ListRolesForClient200ResponseInner.class);
     }
 
     @Override
-    protected AssignRoleToClient200Response createInstance() {
-        return new AssignRoleToClient200Response();
+    protected ListRolesForClient200ResponseInner createInstance() {
+        return new ListRolesForClient200ResponseInner();
     }
 
     @Override
-    protected void setAssignmentType(AssignRoleToClient200Response response, RoleAssignmentType assignmentType) {
+    protected void setAssignmentType(ListRolesForClient200ResponseInner response, RoleAssignmentType assignmentType) {
         response.setAssignmentType(assignmentType);
     }
 
     @Override
-    protected void setStatus(AssignRoleToClient200Response response, LifecycleStatus status) {
+    protected void setStatus(ListRolesForClient200ResponseInner response, LifecycleStatus status) {
         response.setStatus(status);
     }
 
     @Override
-    protected void setType(AssignRoleToClient200Response response, RoleType type) {
+    protected void setType(ListRolesForClient200ResponseInner response, RoleType type) {
         response.setType(type);
     }
 
     @Override
-    protected void setEmbedded(AssignRoleToClient200Response response, StandardRoleEmbedded embedded) {
+    protected void setEmbedded(ListRolesForClient200ResponseInner response, StandardRoleEmbedded embedded) {
         response.setEmbedded(embedded);
     }
 
     @Override
-    protected void setLinks(AssignRoleToClient200Response response, LinksCustomRoleResponse links) {
+    protected void setLinks(ListRolesForClient200ResponseInner response, LinksCustomRoleResponse links) {
         response.setLinks(links);
     }
 }

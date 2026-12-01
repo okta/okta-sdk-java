@@ -1,3 +1,76 @@
+# Release v26.0.0 - OpenAPI Spec 2026.44.0
+
+## 📋 Overview
+
+This major release regenerates the SDK from the Okta Admin Management API OpenAPI spec **2026.44.0**. It replaces spec 5.1.0, which 25.x was generated from.
+
+- **Spec source**: [`management-minimal.yaml` @ okta/okta-management-openapi-spec@68eed9d](https://github.com/okta/okta-management-openapi-spec/blob/68eed9d2039a59b5c7cf045ba1993a6cac7e0ec5/dist/current/management-minimal.yaml), recorded in `src/swagger/patches/UPSTREAM`
+- **Operations**: 699 → 726
+- **Schemas**: 1,493 → 1,541
+- **25.x compatibility kept** for the most-used operations (`getUser`, `getDevice`, `listUserGroups`, `listDevices`, `expirePasswordWithTempPassword`), and every 25.x spec bug fix is carried forward
+
+See the [migration guide](MIGRATING.md#migrating-from-25xx-to-2600) for before/after code.
+
+## 🔴 Breaking Changes
+
+| Area | Change |
+|------|--------|
+| `PolicyApi.listPolicies` / `listPoliciesPaged` | `type` parameter is `PolicyType` instead of `String` |
+| `EmailServerApi` | create/get/list/update use the polymorphic `BaseEmailServerCreate` / `BaseEmailServer` (`BASIC_SMTP_AUTH`, `OAUTH2_CLIENT_CREDENTIALS`, `OAUTH2_JWT_BEARER_GRANT`); `listEmailServers` returns `EmailServerListResponse`; `listEmailServersPaged` removed |
+| `AttackProtectionApi` | `getAuthenticatorSettings` / `getUserLockoutSettings` return a single object instead of a list; `*Paged` variants removed |
+| `AgentPoolsApi` | `AgentPoolUpdateSetting` split into `AgentPoolUpdateSettingRequest` / `AgentPoolUpdateSettingResponse`; `agentType` required on update |
+| `RoleAssignmentClientApi` | `assignRoleToClient` / `retrieveClientRole` return `ListRolesForClient200ResponseInner`; `AssignRoleToClient200Response` removed |
+| Removed APIs | `ApplicationCrossAppAccessConnectionsApi`, `OktaPersonalSettingsApi`, `DirectoriesIntegrationApi.updateADGroupMembership` |
+| Removed models | AI Agent, Managed Connection / Potential Connection, Agent JWK models, `ProtocolType`, `ConnectionType`, `CapabilityType` and others |
+| Enums | `PolicyPlatformOperatingSystemType.OSX` → `MACOS`; `NetworkZoneType.UNKNOWN` removed; `PolicyType.DEVICE_SIGNAL_COLLECTION` is now a normal constant |
+| Policy rule conditions | `IdpDiscoveryPolicyRuleCondition.getPlatform()` / `DeviceSignalCollectionPolicyRuleConditions.getPlatform()` return per-policy platform condition types |
+
+## ✨ New Features
+
+### New API clients
+
+- `BotProtectionApi`: bot protection configuration
+- `CustomTelephonyProviderApi`: custom telephony provider credentials (create, activate/deactivate, set primary, send test)
+- `OktaManagedUserAccountApi`: Okta-managed user accounts
+- `DisasterRecoveryApi`: DR status, failover and failback
+- `ApplicationInterclientTrustMappingsApi`: interclient trust mappings
+
+### New operations on existing clients
+
+- `IdentitySourceApi`: identity source groups and group memberships
+- `DeviceApi`: `listDeviceOSAccounts`, `getDeviceOSAccount`; `Device.getProviders()` with `expand=providers`
+- `DirectoriesIntegrationApi`: `updateGroupMembership`, `submitGroupAttributeQuery`, `getGroupAttributeQueryResult`
+- New policy and rule types: Session Violation Detection, Client Update, Identity Claim Sourcing
+- New enum values, including `UserRiskLevelPut.MEDIUM`, `DNSRecordTypeDomains.CAA`, `PolicyRuleActionsEnrollSelf.NEVER_INCLUDING_RECOVERY` and `Capability.API_SERVICE`/`IDV`
+
+## 🐛 Fixes carried forward from 25.x
+
+These spec fixes aren't in upstream 2026.44.0. `src/swagger/patches/apply-local-fixes.rb` re-applies them:
+
+- **#1717**: `UserFactorVerifyResult.WAITING`
+- **#1700**: `DomainValidationStatus.FAILED_TO_VERIFY`; typed `DevicePostureChecks.include`
+- **#1710**: `getDevice` `expand=providers`
+- **#1711**: `listUserGroups` `after`/`limit` pagination
+- **#1712**: `listDevices` `fields` projection
+- **#1695**: `IdentityProvider.protocol` discriminator (SAML/OIDC/OAuth2/MTLS/ID proofing)
+- **#1622**: `expirePasswordWithTempPassword` returns `TempPassword`
+- **#1615**: `LinksResend.resend` as `List<HrefObject>`
+- **#1653**: `LogAuthenticationContext.rootSessionId`
+- **#1684**: `UserFactorActivateResponse` fields
+- **#1686**: `UserSchemaAttribute` / `GroupSchemaAttribute` enum items and `unique` as `String`
+- **#1672**: OAuth2 client JWK request and response models
+
+Also included since 25.0.6: **#1715** (`PagedList.getAfter` handles malformed next-page URLs, OKTA-1296700) and dependency bumps (Bouncy Castle 1.85 #1713, Guava 33.7.1-jre #1718).
+
+## 🔧 Build & Tooling
+
+- Spec patching is scripted and idempotent (`src/swagger/patches/`): six generator workarounds plus the carried-forward fixes, each documented for upstream reporting
+- SnakeYAML code point limit raised from 3.5M to 5M (`.mvn/jvm.config`, `.mvn/maven.config`); the new spec is ~3.46M code points
+- `japicmp` baseline (`okta.sdk.previousVersion`) moved from 24.0.1 to 25.0.6
+- New weekly `Weekly Spec Drift` CircleCI workflow (`src/ci/spec_drift.rb`) that reports how the latest upstream spec differs from the one the SDK ships
+
+---
+
 # Release v25.0.1 - Bug Fixes and Cache Improvements
 
 ## 🐛 Bug Fixes

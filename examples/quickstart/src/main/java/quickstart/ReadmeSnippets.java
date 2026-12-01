@@ -282,7 +282,7 @@ public class ReadmeSnippets {
     private void listPolicies() throws ApiException {
         PolicyApi policyApi = new PolicyApi(client);
 
-        List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD.name(), LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
+        List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD, LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
     }
 
     private void getPolicy() throws ApiException {
@@ -290,6 +290,21 @@ public class ReadmeSnippets {
 
         Policy policy =
             policyApi.getPolicy("policy-id", null);
+    }
+
+    private void getBotProtection() throws ApiException {
+        BotProtectionApi botProtectionApi = new BotProtectionApi(client);
+
+        BotProtectionConfiguration config = botProtectionApi.getBotProtectionConfiguration();
+        BotProtectionMode mode = config.getMode(); // DISABLED, LOG_ONLY or ENFORCED
+    }
+
+    private void listOktaManagedUserAccounts() throws ApiException {
+        OktaManagedUserAccountApi accountApi = new OktaManagedUserAccountApi(client);
+
+        // limit, after (cursor), match (optional filter)
+        List<OktaManagedUserAccountResponse> accounts =
+            accountApi.listOktaManagedUserAccounts(20, null, null);
     }
 
     private void listSysLogs() throws ApiException {
@@ -348,15 +363,47 @@ public class ReadmeSnippets {
 
     }
 
+    private void paginateNew() throws ApiException {
+        UserApi userApi = new UserApi(client);
+
+        // Lazy iteration - pages are fetched on demand, memory efficient
+        // listUsersPaged(contentType, search, filter, q, after, limit, sortBy, sortOrder, fields, expand)
+        Iterable<User> users = userApi.listUsersPaged(null, null, null, null, null, 200, null, null, null, null);
+        for (User user : users) {
+            System.out.println("User: " + user.getProfile().getLogin());
+        }
+
+        // Or collect all users
+        List<User> allUsers = new ArrayList<>();
+        for (User user : userApi.listUsersPaged(null, null, null, null, null, 200, null, null, null, null)) {
+            allUsers.add(user);
+        }
+    }
+
+    private void paginateFiltered() throws ApiException {
+        UserApi userApi = new UserApi(client);
+
+        // Filter by status
+        for (User user : userApi.listUsersPaged(null, null, "status eq \"ACTIVE\"", null, null, 200, null, null, null, null)) {
+            System.out.println(user.getProfile().getEmail());
+        }
+
+        // Search by email prefix
+        for (User user : userApi.listUsersPaged(null, "profile.email sw \"admin\"", null, null, null, 200, null, null, null, null)) {
+            System.out.println(user.getProfile().getEmail());
+        }
+    }
+
     private void paginate() throws ApiException {
         UserApi userApi = new UserApi(client);
 
         List<User> users = new ArrayList<>();
         String after = null;
 
+        // DEPRECATED - Use PagedIterable instead (will be removed in a future major release)
         do {
             users.addAll(userApi.listUsers(null, null, null, null, null, null, null, after, null, null));
-            after = PaginationUtil.getAfter(userApi.getApiClient());
+            after = PaginationUtil.getAfter(userApi.getApiClient()); // Deprecated!
         } while (StringUtils.isNotBlank(after));
     }
 

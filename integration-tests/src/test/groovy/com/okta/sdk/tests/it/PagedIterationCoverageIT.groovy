@@ -78,7 +78,6 @@ class PagedIterationCoverageIT extends ITSupport {
     private ApplicationPoliciesApi applicationPoliciesApi
     private ApplicationConnectionsApi applicationConnectionsApi
     private ApplicationLogosApi applicationLogosApi
-    private ApplicationCrossAppAccessConnectionsApi applicationCrossAppAccessConnectionsApi
     private PolicyApi policyApi
     private AuthenticatorApi authenticatorApi
     private SessionApi sessionApi
@@ -140,7 +139,6 @@ class PagedIterationCoverageIT extends ITSupport {
         applicationPoliciesApi = new ApplicationPoliciesApi(client)
         applicationConnectionsApi = new ApplicationConnectionsApi(client)
         applicationLogosApi = new ApplicationLogosApi(client)
-        applicationCrossAppAccessConnectionsApi = new ApplicationCrossAppAccessConnectionsApi(client)
         policyApi = new PolicyApi(client)
         authenticatorApi = new AuthenticatorApi(client)
         sessionApi = new SessionApi(client)
@@ -215,9 +213,9 @@ class PagedIterationCoverageIT extends ITSupport {
         logger.debug("    listAuthenticatorsPaged(headers): {} items", count)
 
         // PolicyApi - list policies by type (8 params: type, status, q, expand, sortBy, limit, resourceId, after)
-        count = iteratePaged(policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null), 3)
+        count = iteratePaged(policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null), 3)
         logger.debug("    listPoliciesPaged(OKTA_SIGN_ON): {} items", count)
-        count = iteratePaged(policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null, headers), 3)
+        count = iteratePaged(policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null, headers), 3)
         logger.debug("    listPoliciesPaged(OKTA_SIGN_ON, headers): {} items", count)
 
         // UserTypeApi - list user types
@@ -646,15 +644,6 @@ class PagedIterationCoverageIT extends ITSupport {
                 count = iteratePaged(applicationSsoPublicKeysApi.listOAuth2ClientSecretsPaged(appId, headers), 3)
                 logger.debug("    listOAuth2ClientSecretsPaged(headers): {} items", count)
             } catch (Exception e) { logger.debug("    ApplicationSsoPublicKeysApi(secrets): {}", e.message?.take(80)) }
-
-            // ApplicationCrossAppAccessConnectionsApi paged
-            logger.debug("\n8. Testing ApplicationCrossAppAccessConnectionsApi paged...")
-            try {
-                count = iteratePaged(applicationCrossAppAccessConnectionsApi.getAllCrossAppAccessConnectionsPaged(appId, null, null), 3)
-                logger.debug("    getAllCrossAppAccessConnectionsPaged(): {} items", count)
-                count = iteratePaged(applicationCrossAppAccessConnectionsApi.getAllCrossAppAccessConnectionsPaged(appId, null, null, headers), 3)
-                logger.debug("    getAllCrossAppAccessConnectionsPaged(headers): {} items", count)
-            } catch (Exception e) { logger.debug("    ApplicationCrossAppAccessConnectionsApi: {}", e.message?.take(80)) }
 
             logger.debug("\n Application-level paged iteration tests completed!")
 

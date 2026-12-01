@@ -19,7 +19,8 @@ import com.okta.sdk.resource.api.AgentPoolsApi
 import com.okta.sdk.resource.client.ApiException
 import com.okta.sdk.resource.model.AgentPool
 import com.okta.sdk.resource.model.AgentPoolUpdate
-import com.okta.sdk.resource.model.AgentPoolUpdateSetting
+import com.okta.sdk.resource.model.AgentPoolUpdateSettingRequest
+import com.okta.sdk.resource.model.AgentPoolUpdateSettingResponse
 import com.okta.sdk.resource.model.AgentType
 import com.okta.sdk.resource.model.AutoUpdateSchedule
 import com.okta.sdk.resource.model.ReleaseChannel
@@ -98,7 +99,7 @@ class AgentPoolsIT extends ITSupport {
     void testGetAgentPoolsUpdateSettings() {
         skipIfNoPools()
 
-        AgentPoolUpdateSetting settings = agentPoolsApi.getAgentPoolsUpdateSettings(testPoolId)
+        AgentPoolUpdateSettingResponse settings = agentPoolsApi.getAgentPoolsUpdateSettings(testPoolId)
         assertThat(settings, notNullValue())
         assertThat(settings.poolId, equalTo(testPoolId))
     }
@@ -116,21 +117,21 @@ class AgentPoolsIT extends ITSupport {
     void testUpdateAgentPoolsUpdateSettings(ReleaseChannel channel) {
         skipIfNoPools()
 
-        AgentPoolUpdateSetting originalSettings = agentPoolsApi.getAgentPoolsUpdateSettings(testPoolId)
-        def updateRequest = new AgentPoolUpdateSetting(
-            poolId: testPoolId,
+        AgentPoolUpdateSettingResponse originalSettings = agentPoolsApi.getAgentPoolsUpdateSettings(testPoolId)
+        def updateRequest = new AgentPoolUpdateSettingRequest(
+            agentType: originalSettings.agentType,
             continueOnError: true,
             releaseChannel: channel
         )
 
         try {
-            AgentPoolUpdateSetting updatedSettings = agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, updateRequest)
+            AgentPoolUpdateSettingResponse updatedSettings = agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, updateRequest)
             assertThat(updatedSettings, notNullValue())
             assertThat(updatedSettings.releaseChannel, equalTo(channel))
             assertThat(updatedSettings.continueOnError, is(true))
         } finally {
             // Revert settings to original state to avoid side effects
-            agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, originalSettings)
+            agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, toRequest(originalSettings))
         }
     }
 
@@ -279,22 +280,22 @@ class AgentPoolsIT extends ITSupport {
         skipIfNoPools()
 
         def additionalParams = [:] // Empty map for additional parameters
-        AgentPoolUpdateSetting originalSettings = agentPoolsApi.getAgentPoolsUpdateSettings(testPoolId)
-        def updateRequest = new AgentPoolUpdateSetting(
-            poolId: testPoolId,
+        AgentPoolUpdateSettingResponse originalSettings = agentPoolsApi.getAgentPoolsUpdateSettings(testPoolId)
+        def updateRequest = new AgentPoolUpdateSettingRequest(
+            agentType: originalSettings.agentType,
             continueOnError: true,
             releaseChannel: ReleaseChannel.GA
         )
 
         try {
             // Test updateAgentPoolsUpdateSettings with Map parameter
-            AgentPoolUpdateSetting updatedSettings = agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, updateRequest, additionalParams)
+            AgentPoolUpdateSettingResponse updatedSettings = agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, updateRequest, additionalParams)
             assertThat(updatedSettings, notNullValue())
             assertThat(updatedSettings.releaseChannel, equalTo(ReleaseChannel.GA))
             assertThat(updatedSettings.continueOnError, is(true))
         } finally {
             // Revert settings to original state
-            agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, originalSettings, additionalParams)
+            agentPoolsApi.updateAgentPoolsUpdateSettings(testPoolId, toRequest(originalSettings), additionalParams)
         }
     }
 
@@ -307,8 +308,7 @@ class AgentPoolsIT extends ITSupport {
         def invalidUpdateId = "invalid-update-id-99999"
         def additionalParams = [:] // Empty map for additional parameters
         def dummyUpdateRequest = new AgentPoolUpdate(enabled: true)
-        def dummySettingsRequest = new AgentPoolUpdateSetting(
-            poolId: invalidPoolId,
+        def dummySettingsRequest = new AgentPoolUpdateSettingRequest(
             continueOnError: true,
             releaseChannel: ReleaseChannel.GA
         )
@@ -396,5 +396,16 @@ class AgentPoolsIT extends ITSupport {
         } catch (Exception e) {
             // Expected
         }
+    }    
+    /** Rebuild a PUT body from a GET response (the two are separate types since 2026.44.0). */
+    private static AgentPoolUpdateSettingRequest toRequest(AgentPoolUpdateSettingResponse r) {
+        return new AgentPoolUpdateSettingRequest(
+            agentType: r.agentType,
+            continueOnError: r.continueOnError,
+            latestVersion: r.latestVersion,
+            minimalSupportedVersion: r.minimalSupportedVersion,
+            poolName: r.poolName,
+            releaseChannel: r.releaseChannel
+        )
     }
 }

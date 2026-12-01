@@ -106,6 +106,33 @@ jobs:
               --commit $CIRCLE_SHA1 \
               --build-env "circleci" \
               --suppress_output
+  # Weekly: compare the latest upstream management-minimal.yaml with the spec
+  # this SDK ships (after applying src/swagger/patches/*.rb). The report is
+  # stored as a job artifact. Drift is reported, not failed on; only a broken
+  # diff fails the job.
+  spec-drift:
+    docker:
+      - image: cimg/ruby:3.3
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Diff upstream spec against src/swagger/api.yaml
+          command: |
+            mkdir -p /tmp/spec-drift
+            set +e
+            ruby src/ci/spec_drift.rb \
+              --json /tmp/spec-drift/report.json \
+              --markdown /tmp/spec-drift/report.md
+            status=$?
+            set -e
+            # 0 = no drift, 3 = drift found; anything else is a script failure.
+            if [ "$status" != 0 ] && [ "$status" != 3 ]; then exit "$status"; fi
+            cat /tmp/spec-drift/report.md
+      - store_artifacts:
+          path: /tmp/spec-drift
+          destination: spec-drift
+
 workflows:
   "Circle CI Tests":
     jobs:
@@ -126,3 +153,12 @@ workflows:
       - reversing-labs:
           context:
             - static-analysis
+  "Weekly Spec Drift":
+    triggers:
+      - schedule:
+          cron: "17 9 * * 1" # Mondays 09:17 UTC
+          filters:
+            branches:
+              only: master
+    jobs:
+      - spec-drift
