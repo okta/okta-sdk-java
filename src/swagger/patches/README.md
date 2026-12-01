@@ -8,9 +8,11 @@ compilable Java, or to keep hand-written `impl` code working.
 To refresh the spec:
 
 ```bash
-{ head -15 src/swagger/api.yaml; curl -fsSL <upstream-url>; } > /tmp/api.yaml
+{ head -15 src/swagger/api.yaml; curl -fsSL "https://raw.githubusercontent.com/okta/okta-management-openapi-spec/<commit>/dist/current/management-minimal.yaml"; } > /tmp/api.yaml
 mv /tmp/api.yaml src/swagger/api.yaml
 ruby src/swagger/patches/apply-sdk-patches.rb src/swagger/api.yaml
+ruby src/swagger/patches/apply-local-fixes.rb src/swagger/api.yaml
+# then update commit/version/sha256 in src/swagger/patches/UPSTREAM
 ```
 
 The script is idempotent and prints each patch it applies. A patch that no
@@ -50,3 +52,29 @@ adds nothing to it (`ProtocolOidc` is the 25.x body plus upstream's new
 | #1686 | `User/GroupSchemaAttribute` enum items and `unique` as `string` |
 | #1672 | OAuth2 client JWK request `kty` discriminator, EC `crv`, `nullabe` typo |
 | compat | `getUser` returns `User` (not `UserGetSingleton`), `getDevice` returns `Device` (not `DeviceWithProviders`). Upstream's `allOf` wrappers generate as unrelated classes, not subclasses, so the new return types break every caller. |
+
+## Weekly drift check
+
+The `Weekly Spec Drift` CircleCI workflow (Mondays 09:17 UTC, `master` only)
+runs `src/ci/spec_drift.rb`. The script:
+
+1. downloads the latest upstream `management-minimal.yaml`;
+2. runs both patch scripts on it, exactly as a refresh would;
+3. compares the result structurally with `src/swagger/api.yaml`: operations,
+   parameters, schemas, properties, enums and required fields;
+4. lists any patch that applied to the pinned upstream (`UPSTREAM`) but not to
+   the latest one. Those patches are either fixed upstream (delete them) or no
+   longer match (update them).
+
+It posts a summary to `#developer-products-watercooler` and stores the full
+Markdown and JSON reports as job artifacts. Drift never fails the job; only
+an error in the script does, and that posts a failure message instead.
+
+Run it locally:
+
+```bash
+ruby src/ci/spec_drift.rb --markdown /tmp/drift.md   # exit 0 = no drift, 3 = drift
+```
+
+`UPSTREAM` records the upstream commit the current `api.yaml` came from.
+Update it on every refresh.

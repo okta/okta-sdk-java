@@ -1,0 +1,7 @@
+# Upstream spec that src/swagger/api.yaml was generated from (before patches).
+# Read by src/ci/spec_drift.rb; update on every spec refresh.
+repo=okta/okta-management-openapi-spec
+commit=68eed9d2039a59b5c7cf045ba1993a6cac7e0ec5
+path=dist/current/management-minimal.yaml
+version=2026.44.0
+sha256=0e1ccf7a1c12f4e77e2e5cebf2d625f8869f7603746360a54e0360673644049f

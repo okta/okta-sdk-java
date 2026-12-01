@@ -106,6 +106,52 @@ jobs:
               --commit $CIRCLE_SHA1 \
               --build-env "circleci" \
               --suppress_output
+  # Weekly: compare the latest upstream management-minimal.yaml with the spec
+  # this SDK ships (after applying src/swagger/patches/*.rb) and post a summary
+  # to Slack. Drift is reported, not failed on; only a broken diff fails the job.
+  spec-drift:
+    docker:
+      - image: cimg/ruby:3.3
+    resource_class: small
+    environment:
+      # #developer-products-watercooler. Private channel: the Slack app behind
+      # SLACK_ACCESS_TOKEN must be invited to it.
+      SPEC_DRIFT_CHANNEL: C08CMJJUJRK
+    steps:
+      - checkout
+      - run:
+          name: Diff upstream spec against src/swagger/api.yaml
+          command: |
+            mkdir -p /tmp/spec-drift
+            set +e
+            ruby src/ci/spec_drift.rb \
+              --json /tmp/spec-drift/report.json \
+              --markdown /tmp/spec-drift/report.md \
+              --slack /tmp/spec-drift/slack.json \
+              --report-url "${CIRCLE_BUILD_URL}"
+            status=$?
+            set -e
+            # 0 = no drift, 3 = drift found; anything else is a script failure.
+            if [ "$status" != 0 ] && [ "$status" != 3 ]; then exit "$status"; fi
+            cat /tmp/spec-drift/report.md
+      - store_artifacts:
+          path: /tmp/spec-drift
+          destination: spec-drift
+      - run:
+          name: Post summary to Slack
+          when: always
+          command: |
+            if [ -s /tmp/spec-drift/slack.json ]; then
+              payload=$(jq -c --arg ch "$SPEC_DRIFT_CHANNEL" '. + {channel: $ch}' /tmp/spec-drift/slack.json)
+            else
+              payload=$(jq -nc --arg ch "$SPEC_DRIFT_CHANNEL" --arg url "$CIRCLE_BUILD_URL" \
+                '{channel: $ch, text: (":x: *Okta Java SDK: weekly spec drift check failed* <" + $url + "|view job>")}')
+            fi
+            resp=$(curl -sS -X POST https://slack.com/api/chat.postMessage \
+              -H "Authorization: Bearer ${SLACK_ACCESS_TOKEN:?set via the slack-secrets context}" \
+              -H 'Content-type: application/json; charset=utf-8' \
+              --data "$payload")
+            echo "$resp" | jq -e '.ok' > /dev/null || { echo "Slack post failed: $resp"; exit 1; }
 workflows:
   "Circle CI Tests":
     jobs:
@@ -126,3 +172,14 @@ workflows:
       - reversing-labs:
           context:
             - static-analysis
+  "Weekly Spec Drift":
+    triggers:
+      - schedule:
+          cron: "17 9 * * 1" # Mondays 09:17 UTC
+          filters:
+            branches:
+              only: master
+    jobs:
+      - spec-drift:
+          context:
+            - slack-secrets
