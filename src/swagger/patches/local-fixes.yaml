@@ -1,0 +1,581 @@
+# Schema bodies restored by apply-local-fixes.rb. Copied verbatim from
+# src/swagger/api.yaml at 1c19c93b37f (SDK 25.0.6), except where noted.
+components:
+  schemas:
+    DevicePostureCheckMapping:
+      description: A reference to a Device Posture Check by `variableName` and the value to match against it
+      type: object
+      properties:
+        variableName:
+          type: string
+          description: Unique name of the device posture check
+          example: macOSFirewall
+        value:
+          type: string
+          description: The value to match for this device posture check
+          example: '1'
+    DevicePostureChecks:
+      x-okta-lifecycle:
+        lifecycle: EA
+        isGenerallyAvailable: false
+        SKUs: []
+      description: <x-lifecycle-container><x-lifecycle class="ea"></x-lifecycle></x-lifecycle-container>Represents the Device Posture Checks configuration for the device assurance policy
+      type: object
+      properties:
+        include:
+          type: array
+          description: An array of key value pairs including Device Posture Check `variableNames`
+          items:
+            $ref: '#/components/schemas/DevicePostureCheckMapping'
+          example:
+            - variableName: macOSFirewall
+              value: '1'
+            - variableName: windowsFirewall
+              value: '1'
+    IdentityProviderProtocol:
+      description: IdP-specific protocol settings for endpoints, bindings, and algorithms used to connect with the IdP and validate messages
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          description: The authentication protocol type
+          enum:
+            - SAML2
+            - OAUTH2
+            - OIDC
+            - MTLS
+            - ID_PROOFING
+      discriminator:
+        propertyName: type
+        mapping:
+          SAML2: '#/components/schemas/ProtocolSaml'
+          OAUTH2: '#/components/schemas/ProtocolOAuth'
+          OIDC: '#/components/schemas/ProtocolOidc'
+          MTLS: '#/components/schemas/ProtocolMtls'
+          ID_PROOFING: '#/components/schemas/ProtocolIdVerification'
+    ProtocolSaml:
+      title: SAML 2.0 Protocol
+      description: Protocol settings for the [SAML 2.0 Authentication Request Protocol](http://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf)
+      allOf:
+        - $ref: '#/components/schemas/IdentityProviderProtocol'
+        - type: object
+          properties:
+            algorithms:
+              $ref: '#/components/schemas/SamlAlgorithms'
+            credentials:
+              $ref: '#/components/schemas/SamlCredentials'
+            endpoints:
+              $ref: '#/components/schemas/SamlEndpoints'
+            relayState:
+              $ref: '#/components/schemas/SamlRelayState'
+            settings:
+              $ref: '#/components/schemas/SamlSettings'
+    ProtocolOAuth:
+      title: OAuth 2.0 Protocol
+      description: Protocol settings for authentication using the [OAuth 2.0 Authorization Code flow](https://tools.ietf.org/html/rfc6749#section-4.1)
+      allOf:
+        - $ref: '#/components/schemas/IdentityProviderProtocol'
+        - type: object
+          properties:
+            credentials:
+              $ref: '#/components/schemas/OAuthCredentials'
+            endpoints:
+              $ref: '#/components/schemas/OAuthEndpoints'
+            scopes:
+              $ref: '#/components/schemas/OAuthScopes'
+    ProtocolMtls:
+      title: Mutual TLS Protocol
+      description: Protocol settings for the [MTLS Protocol](https://tools.ietf.org/html/rfc5246#section-7.4.4)
+      allOf:
+        - $ref: '#/components/schemas/IdentityProviderProtocol'
+        - type: object
+          properties:
+            credentials:
+              $ref: '#/components/schemas/MtlsCredentials'
+            endpoints:
+              $ref: '#/components/schemas/MtlsEndpoints'
+    ProtocolIdVerification:
+      title: ID Verification
+      description: Protocol settings for the IDV vendor
+      allOf:
+        - $ref: '#/components/schemas/IdentityProviderProtocol'
+        - type: object
+          properties:
+            credentials:
+              $ref: '#/components/schemas/IDVCredentials'
+            endpoints:
+              $ref: '#/components/schemas/IDVEndpoints'
+            scopes:
+              $ref: '#/components/schemas/OAuthScopes'
+    LinksResend:
+      type: object
+      properties:
+        resend:
+          type: array
+          description: Resends the factor enrollment challenge. See [Resend a factor enrollment](/openapi/okta-management/management/tag/UserFactor/#tag/UserFactor/operation/resendEnrollFactor).
+          items:
+            $ref: '#/components/schemas/HrefObject'
+      readOnly: true
+    LogAuthenticationContext:
+      description: |-
+        All authentication relies on validating one or more credentials that prove the authenticity of the actor's identity. Credentials are sometimes provided by the actor, as is the case with passwords, and at other times provided by a third party, and validated by the authentication provider.
+
+        The authenticationContext contains metadata about how the actor is authenticated. For example, an authenticationContext for an event, where a user authenticates with Integrated Windows Authentication (IWA), looks like the following:
+        ```
+        {
+            "authenticationProvider": "ACTIVE_DIRECTORY",
+            "authenticationStep": 0,
+            "credentialProvider": null,
+            "credentialType": "IWA",
+            "externalSessionId": "102N1EKyPFERROGvK9wizMAPQ",
+            "interface": null,
+            "issuer": null
+        }
+        ```
+        In this case, the user enters an IWA credential to authenticate against an Active Directory instance. All of the user's future-generated events in this sign-in session are going to share the same `externalSessionId`.
+
+        Among other operations, this response object can be used to scan for suspicious sign-in activity or perform analytics on user authentication habits (for example, how often authentication scheme X is used versus authentication scheme Y).
+      type: object
+      properties:
+        authenticationProvider:
+          $ref: '#/components/schemas/LogAuthenticationProvider'
+        authenticationStep:
+          description: The zero-based step number in the authentication pipeline. Currently unused and always set to `0`.
+          type: integer
+          readOnly: true
+        credentialProvider:
+          $ref: '#/components/schemas/LogCredentialProvider'
+        credentialType:
+          $ref: '#/components/schemas/LogCredentialType'
+        externalSessionId:
+          description: A proxy for the actor's [session ID](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+          type: string
+          readOnly: true
+        interface:
+          description: The third-party user interface that the actor authenticates through, if any.
+          type: string
+          readOnly: true
+        issuer:
+          $ref: '#/components/schemas/LogIssuer'
+        rootSessionId:
+          description: The root session ID for the authentication session
+          type: string
+          readOnly: true
+    UserFactorActivateResponse:
+      type: object
+      properties:
+        created:
+          description: Timestamp when the factor was enrolled
+          type: string
+          format: date-time
+          example: '2022-08-25T00:31:00.000Z'
+          readOnly: true
+        factorType:
+          description: Type of the factor
+          type: string
+          enum:
+            - call
+            - email
+            - sms
+            - push
+            - token:software:totp
+            - u2f
+            - webauthn
+        id:
+          description: ID of the factor
+          type: string
+          example: caf8m6jbcvUH8mAep1d7
+          readOnly: true
+        lastUpdated:
+          description: Timestamp when the factor was last updated
+          type: string
+          format: date-time
+          example: '2022-08-25T00:31:00.000Z'
+          readOnly: true
+        profile:
+          type: object
+          description: Specific attributes related to the factor
+        provider:
+          description: Provider for the factor. Each provider can support a subset of factor types.
+          type: string
+        status:
+          $ref: '#/components/schemas/UserFactorStatus'
+        vendorName:
+          description: Name of the factor vendor. This is usually the same as the provider except for On-Prem MFA, which depends on admin settings.
+          type: string
+          example: OKTA
+          readOnly: true
+        _embedded:
+          type: object
+          additionalProperties:
+            type: object
+            properties: {}
+          readOnly: true
+        _links:
+          allOf:
+            - $ref: '#/components/schemas/LinksSelf'
+            - $ref: '#/components/schemas/LinksUserFactors'
+            - $ref: '#/components/schemas/LinksVerify'
+      discriminator:
+        propertyName: factorType
+        mapping:
+          call: '#/components/schemas/UserFactorCall'
+          email: '#/components/schemas/UserFactorEmail'
+          sms: '#/components/schemas/UserFactorSMS'
+          push: '#/components/schemas/UserFactorPush'
+          token:software:totp: '#/components/schemas/UserFactorTokenSoftwareTOTP'
+          u2f: '#/components/schemas/UserFactorU2F'
+          webauthn: '#/components/schemas/UserFactorWebAuthn'
+    UserSchemaAttribute:
+      type: object
+      properties:
+        default:
+          oneOf:
+            - type: string
+            - type: boolean
+            - type: integer
+            - type: array
+            - type: object
+            - type: number
+          description: If specified, assigns the value as the default value for the custom attribute. This is a nullable property. If you don't specify a value for this custom attribute during user creation or update, the `default` is used instead of setting the value to `null` or empty.
+        description:
+          type: string
+          description: Description of the property
+        enum:
+          type: array
+          nullable: true
+          description: |-
+            Enumerated value of the property.
+
+            The value of the property is limited to one of the values specified in the enum definition. The list of values for the enum must consist of unique elements.
+          items:
+            type: string
+        externalName:
+          type: string
+          description: |-
+            Name of the property as it exists in an external application
+
+            **NOTE**: When you add a custom property, only Identity Provider app user schemas require `externalName` to be
+            included in the request body. If an existing custom Identity Provider app user schema property has an empty
+            `externalName`, requests aren't allowed to update other properties until the `externalName` is defined.
+        externalNamespace:
+          type: string
+          description: Namespace from the external application
+        format:
+          description: Identifies the type of data represented by the string
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeFormat'
+        master:
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeMaster'
+          description: Identifies where the property is mastered
+        maxLength:
+          type: integer
+          description: Maximum character length of a string property
+          nullable: true
+        minLength:
+          type: integer
+          description: Minimum character length of a string property
+          nullable: true
+        mutability:
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeMutabilityString'
+          description: Defines the mutability of the property
+        oneOf:
+          type: array
+          nullable: true
+          description: |-
+            Non-empty array of valid JSON schemas.
+
+            The `oneOf` key is only supported in conjunction with `enum` and provides a mechanism to return a display name for the `enum` value.<br>
+            Each schema has the following format:
+
+            ```
+            {
+              "const": "enumValue",
+              "title": "display name"
+            }
+            ```
+
+            When `enum` is used in conjunction with `oneOf`, you must keep the set of enumerated values and their order.<br>
+            For example:
+
+            ```
+            "enum": ["S","M","L","XL"],
+            "oneOf": [
+                {"const": "S", "title": "Small"},
+                {"const": "M", "title": "Medium"},
+                {"const": "L", "title": "Large"},
+                {"const": "XL", "title": "Extra Large"}
+              ]
+            ```
+          items:
+            $ref: '#/components/schemas/UserSchemaAttributeEnum'
+        pattern:
+          type: string
+          description: For `string` property types, specifies the regular expression used to validate the property
+        permissions:
+          type: array
+          nullable: true
+          description: Access control permissions for the property
+          items:
+            $ref: '#/components/schemas/UserSchemaAttributePermission'
+        required:
+          type: boolean
+          nullable: true
+          description: Determines whether the property is required
+        scope:
+          $ref: '#/components/schemas/UserSchemaAttributeScope'
+        title:
+          type: string
+          minLength: 1
+          description: User-defined display name for the property
+        type:
+          description: Type of property
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeType'
+        unique:
+          description: Determines whether property values must be unique
+          type: string
+          nullable: true
+      x-okta-allow-null-property-value-for-updates: true
+    GroupSchemaAttribute:
+      type: object
+      properties:
+        description:
+          type: string
+          description: Description of the property
+        enum:
+          items:
+            type: string
+          type: array
+          nullable: true
+          description: |-
+            Enumerated value of the property.
+
+            The value of the property is limited to one of the values specified in the enum definition. The list of values for the enum must consist of unique elements.
+        externalName:
+          type: string
+          description: Name of the property as it exists in an external application
+        externalNamespace:
+          type: string
+          description: Namespace from the external application
+        format:
+          description: Identifies the type of data represented by the string
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeFormat'
+        items:
+          $ref: '#/components/schemas/UserSchemaAttributeItems'
+          nullable: true
+        master:
+          description: Identifies where the property is mastered
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeMaster'
+        maxLength:
+          type: integer
+          nullable: true
+          description: Maximum character length of a string property
+        minLength:
+          type: integer
+          nullable: true
+          description: Minimum character length of a string property
+        mutability:
+          description: Defines the mutability of the property
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeMutabilityString'
+        oneOf:
+          items:
+            $ref: '#/components/schemas/UserSchemaAttributeEnum'
+          type: array
+          nullable: true
+          description: |-
+            Non-empty array of valid JSON schemas.
+
+            The `oneOf` key is only supported in conjunction with `enum` and provides a mechanism to return a display name for the `enum` value.<br>
+            Each schema has the following format:
+
+            ```
+            {
+              "const": "enumValue",
+              "title": "display name"
+            }
+            ```
+
+            When `enum` is used in conjunction with `oneOf`, you must keep the set of enumerated values and their order.<br>
+            For example:
+
+            ```
+            "enum": ["S","M","L","XL"],
+            "oneOf": [
+                {"const": "S", "title": "Small"},
+                {"const": "M", "title": "Medium"},
+                {"const": "L", "title": "Large"},
+                {"const": "XL", "title": "Extra Large"}
+              ]
+            ```
+        permissions:
+          description: Access control permissions for the property
+          items:
+            $ref: '#/components/schemas/UserSchemaAttributePermission'
+          type: array
+          nullable: true
+        required:
+          type: boolean
+          nullable: true
+          description: Determines whether the property is required
+        scope:
+          description: Determines whether a group attribute can be set at the individual or group level
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeScope'
+        title:
+          type: string
+          minLength: 1
+          description: User-defined display name for the property
+        type:
+          description: Type of property
+          allOf:
+            - $ref: '#/components/schemas/UserSchemaAttributeType'
+        unique:
+          description: Determines whether property values must be unique
+          type: string
+          nullable: true
+    OAuth2ClientJsonSigningKeyRequest:
+      title: Signing Key
+      description: A [JSON Web Key (JWK)](https://tools.ietf.org/html/rfc7517) is a JSON representation of a cryptographic key. Okta uses signing keys to verify the signature of a JWT when provided for the `private_key_jwt` client authentication method or for a signed authorize request object. Okta supports both RSA and Elliptic Curve (EC) keys for signing tokens.
+      type: object
+      properties:
+        kid:
+          type: string
+          description: Unique identifier of the JSON Web Key in the OAuth 2.0 client's JWKS
+          example: SIMcCQNY3uwXoW3y0vf6VxiBb5n9pf8L2fK8d-FIbm4
+          nullable: true
+        status:
+          type: string
+          enum: ['ACTIVE', 'INACTIVE']
+          description: Status of the OAuth 2.0 client JSON Web Key
+          example: ACTIVE
+          nullable: false
+          default: ACTIVE
+        kty:
+          type: string
+          description: Cryptographic algorithm family for the certificate's key pair
+          example: RSA
+          nullable: false
+          enum:
+            - RSA
+            - EC
+        alg:
+          type: string
+          description: Algorithm used in the key
+          example: RS256
+          nullable: false
+        use:
+          type: string
+          description: Acceptable use of the JSON Web Key
+          example: sig
+          nullable: false
+          enum:
+            - sig
+      discriminator:
+        propertyName: kty
+        mapping:
+          RSA: '#/components/schemas/OAuth2ClientJsonWebKeyRsaRequest'
+          EC: '#/components/schemas/OAuth2ClientJsonWebKeyECRequest'
+      required:
+        - kty
+        - alg
+        - use
+    OAuth2ClientJsonWebKeyECRequest:
+      title: EC Signing Key
+      description: An EC signing key
+      allOf:
+        - $ref: '#/components/schemas/OAuth2ClientJsonSigningKeyRequest'
+        - type: object
+      properties:
+        x:
+          type: string
+          description: The public x coordinate for the elliptic curve point
+          nullable: false
+        y:
+          type: string
+          description: The public y coordinate for the elliptic curve point
+          nullable: false
+        crv:
+          type: string
+          description: The cryptographic curve used with the key
+          example: P-256
+          nullable: false
+          enum:
+            - P-256
+            - P-384
+            - P-521
+      required:
+         - x
+         - y
+         - crv
+    OAuth2ClientJsonWebKeyRsaRequest:
+      title: RSA Signing Key
+      description: An RSA signing key
+      allOf:
+        - $ref: '#/components/schemas/OAuth2ClientJsonSigningKeyRequest'
+      type: object
+      properties:
+        e:
+          type: string
+          description: RSA key value (exponent) for key binding
+          example: AQAB
+          nullable: false
+        n:
+          type: string
+          description: RSA key value (modulus) for key binding
+          example: mkC6yAJVvFwUlmM9gKjb2d-YK5qHFt-mXSsbjWKKs4EfNm-BoQeeovBZtSACyaqLc8IYFTPEURFcbDQ9DkAL04uUIRD2gaHYY7uK0jsluEaXGq2RAIsmzAwNTzkiDw4q9pDL_q7n0f_SDt1TsMaMQayB6bU5jWsmqcWJ8MCRJ1aJMjZ16un5UVx51IIeCbe4QRDxEXGAvYNczsBoZxspDt28esSpq5W0dBFxcyGVudyl54Er3FzAguhgfMVjH-bUec9j2Tl40qDTktrYgYfxz9pfjm01Hl4WYP1YQxeETpSL7cQ5Ihz4jGDtHUEOcZ4GfJrPzrGpUrak8Qp5xcwCqQ
+          nullable: false
+      required:
+        - e
+        - n
+    # ProtocolOidc: 25.0.6 definition plus upstream 2026.44.0's new `issuer` property.
+    ProtocolOidc:
+      title: OpenID Connect Protocol
+      description: Protocol settings for authentication using the [OpenID Connect Protocol](http://openid.net/specs/openid-connect-core-1_0.html#CodeFlowAuth)
+      allOf:
+        - $ref: '#/components/schemas/IdentityProviderProtocol'
+        - type: object
+          properties:
+            algorithms:
+              $ref: '#/components/schemas/OidcAlgorithms'
+            credentials:
+              $ref: '#/components/schemas/OAuthCredentials'
+            endpoints:
+              $ref: '#/components/schemas/OAuthEndpoints'
+            issuer:
+              $ref: '#/components/schemas/OidcIssuer'
+            oktaIdpOrgUrl:
+              type: string
+              description: URL of the IdP org
+              example: https://idp.example.com
+            scopes:
+              type: array
+              description: |-
+                OpenID Connect and IdP-defined permission bundles to request delegated access from the user
+                > **Note:** The [IdP type](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/IdentityProvider/#tag/IdentityProvider/operation/createIdentityProvider!path=type&t=request) table lists the scopes that are supported for each IdP.
+              items:
+                type: string
+                example: openid
+            settings:
+              $ref: '#/components/schemas/OidcSettings'
+    # Not a schema: the listDevices `fields` query parameter from 25.0.6 (#1712),
+    # parked here so apply-local-fixes.rb can re-insert it verbatim.
+    __listDevices_fields:
+      - name: fields
+        in: query
+        description: |-
+          Specifies a comma-separated list of fields to include in the response, to reduce response size. `id` is always included even if omitted from the request.
+
+          Top-level fields: `id`, `status`, `created`, `lastUpdated`, `profile`, `_links`.
+
+          To select a subset of `profile` fields, use either `profile.<subfield>` or `profile:(<subfield1>,<subfield2>,...)`, where `<subfield>` is one of: `displayName`, `platform`, `manufacturer`, `model`, `osVersion`, `serialNumber`, `imei`, `meid`, `udid`, `sid`, `tpmPublicKeyHash`, `registered`, `secureHardwarePresent`, `screenLockType`, `diskEncryptionType`.
+        schema:
+          type: string
+          example: id,status,profile:(displayName,platform)

@@ -4,91 +4,71 @@
 #
 # Usage: ruby src/swagger/patches/apply-sdk-patches.rb src/swagger/api.yaml
 #
-# Every patch is idempotent: re-running on an already-patched file is a no-op.
-# Each is upstream-reportable; see src/swagger/patches/README.md.
+# Idempotent: re-running on an already-patched file is a no-op.
+# Each patch is upstream-reportable; see src/swagger/patches/README.md.
+require_relative "spec_edit"
+
 f = ARGV[0] or abort "usage: #{$0} <api.yaml>"
-s = File.read(f)
-log = []
+e = SpecEdit.new(File.read(f))
 
-blk = ->(name) { s[/^    #{Regexp.escape(name)}:\n(?:(?!    [A-Za-z0-9_]+:\n).*\n)*/] }
-sub_blk = ->(name, &edit) {
-  b = blk.(name) or return nil
-  nb = edit.call(b)
-  return nil if nb == b
-  s.sub!(b) { nb }; name
-}
-
-# [1] SamlAttributeStatement{Expression,Group}: the oneOf parent declares a
-# `type` discriminator, but the subtypes dropped the matching enum. The
-# generator NPEs on the missing allowableValues. Restore the single-value enum.
+# [1] SamlAttributeStatement{Expression,Group}: the parent's `type` discriminator
+# needs a matching enum on each subtype; without it the generator NPEs.
 %w[Expression Group].each do |t|
   name = "SamlAttributeStatement#{t}"
-  r = sub_blk.(name) { |b|
-    next b if b =~ /^          enum:\n            - #{t.upcase}\n/
+  changed = e.edit_schema(name) do |b|
+    next b if b.match?(/^          enum:\n            - #{t.upcase}\n/)
     b.sub(/(        type:\n          type: string\n          description: The type of attribute statements object\n)/) {
       "#{$1}          enum:\n            - #{t.upcase}\n"
     }
-  }
-  log << "[1] #{name}: restored type enum" if r
+  end
+  e.note "[1] #{name}: restored type enum" if changed
 end
 
-# [2] UserFactor* subtypes: each re-declares factorType/provider, narrowing the
-# parent's types. Generated getters then cannot override UserFactor's, and
-# `example:`-only factorType emits an unquoted bare word (`of(token:hotp)`).
-# Drop the overrides and inherit from UserFactor.
-s = s.gsub(/^    (UserFactor[A-Za-z0-9]*):\n(?:(?!    [A-Za-z0-9_]+:\n).*\n)*/) { |b|
-  name = $1
+# [2] UserFactor* subtypes re-declare factorType/provider with narrower types:
+# getters can't override UserFactor's, and `example:`-only factorType emits a
+# bare identifier (`of(token:hotp)`). Drop the overrides.
+e.each_schema("UserFactor[A-Za-z0-9]*") do |name, b|
   next b if %w[UserFactor UserFactorType].include?(name)
-  b2 = b
+  nb = b
     .gsub(/^            factorType:\n              example: [^\n]+\n/, "")
     .gsub(/^            provider:\n(?:              type: string\n)?              enum:\n(?:                - [A-Z_]+\n)+/, "")
-  log << "[2] #{name}: dropped factorType/provider override" if b2 != b
-  b2
-}
+  e.note "[2] #{name}: dropped factorType/provider override" if nb != b
+  nb
+end
 
-# [3] UserFactorVerifyResponse._embedded: the allOf-wrapped additionalProperties
-# generates `this.embedded = ;` (no initialiser). Use a plain typed map.
-r = sub_blk.("UserFactorVerifyResponse") { |b|
+# [3] UserFactorVerifyResponse._embedded: allOf-wrapped additionalProperties
+# generates `this.embedded = ;`. Use a plain typed map.
+changed = e.edit_schema("UserFactorVerifyResponse") do |b|
   b.sub(/(        _embedded:\n)          allOf:\n            - additionalProperties:\n                type: object\n                nullable: true\n                readOnly: true\n/) {
     "#{$1}          type: object\n          additionalProperties:\n            type: object\n            nullable: true\n            readOnly: true\n"
   }
-}
-log << "[3] UserFactorVerifyResponse: unwrapped _embedded allOf" if r
+end
+e.note "[3] UserFactorVerifyResponse: unwrapped _embedded allOf" if changed
 
-# [4] AccessPolicy / DeviceSignalCollectionPolicy: both re-declare _embedded
-# with a narrower type than Policy's, so getEmbedded() cannot override.
+# [4] AccessPolicy / DeviceSignalCollectionPolicy re-declare _embedded with a
+# type incompatible with Policy.getEmbedded().
 %w[AccessPolicy DeviceSignalCollectionPolicy].each do |name|
-  r = sub_blk.(name) { |b|
+  changed = e.edit_schema(name) do |b|
     b.sub(/^            _embedded:\n(?:              .*\n|                .*\n|                  .*\n)+/, "")
-  }
-  log << "[4] #{name}: dropped _embedded override" if r
+  end
+  e.note "[4] #{name}: dropped _embedded override" if changed
 end
 
-# [5] createPolicy/replacePolicy: upstream switched the request/response to
-# CreateOrUpdatePolicy, which is not a supertype of PasswordPolicy or
-# OktaSignOnPolicy, so the hand-written policy builders cannot pass their
-# objects. Point both back at Policy.
+# [5] createPolicy/replacePolicy use CreateOrUpdatePolicy, which is not a
+# supertype of PasswordPolicy/OktaSignOnPolicy; the builders can't pass them.
 %w[createPolicy replacePolicy].each do |op|
-  before = s.dup
-  s.sub!(/(operationId: #{op}\n(?:(?!      operationId:).*\n)*?)(?=      operationId:|\z)/m) {
-    $1.gsub("schemas/CreateOrUpdatePolicy", "schemas/Policy")
-  }
-  log << "[5] #{op}: CreateOrUpdatePolicy -> Policy" if s != before
+  changed = e.edit_operation(op) { |b| b.gsub("schemas/CreateOrUpdatePolicy'", "schemas/Policy'") }
+  e.note "[5] #{op}: CreateOrUpdatePolicy -> Policy" if changed
 end
 
-# [6] GroupProfile / OktaUserGroupProfile / OktaActiveDirectoryGroupProfile:
-# upstream turned GroupProfile into a discriminator-less anyOf and dropped
-# `additionalProperties: true`, `objectClass`, and the AD fields groupScope,
-# groupType, managedBy and objectSid. Custom group attributes then have nowhere
-# to land and impl's Group(Profile) (de)serializers no longer compile.
-# Restore the pre-refresh definitions (kept verbatim in group-profiles.yaml).
+# [6] Group profiles: upstream made GroupProfile a discriminator-less anyOf and
+# dropped additionalProperties, objectClass and the AD fields, so custom group
+# attributes are lost. Restore the 25.x definitions from group-profiles.yaml.
 saved = File.read(File.join(__dir__, "group-profiles.yaml"))
 %w[GroupProfile OktaUserGroupProfile OktaActiveDirectoryGroupProfile].each do |name|
-  want = saved[/^    #{name}:\n(?:(?!    [A-Za-z0-9_]+:\n).*\n)*/] or abort "missing #{name} in group-profiles.yaml"
-  have = blk.(name) or abort "missing #{name} in spec"
-  next if have == want
-  s.sub!(have) { want }; log << "[6] #{name}: restored SDK definition"
+  want = SpecEdit.schema_in(saved, name) or abort "#{name} missing from group-profiles.yaml"
+  e.note "[6] #{name}: restored SDK definition" if e.replace_schema(name, want)
 end
 
-File.write(f, s)
-puts log.empty? ? "no changes (already patched)" : log.join("\n")
+File.write(f, e.to_s)
+puts e.log.empty? ? "no changes (already patched)" : e.log.join("\n")

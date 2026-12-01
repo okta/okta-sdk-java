@@ -26,3 +26,27 @@ longer matches is silently skipped, so check its output after every refresh.
 | 6 | `GroupProfile`, `OktaUserGroupProfile`, `OktaActiveDirectoryGroupProfile` | Discriminator, `additionalProperties`, `objectClass` and AD fields removed; custom group attributes are lost | Restore 25.x definitions from `group-profiles.yaml` |
 
 All six should be reported upstream so they can eventually be dropped.
+
+## Local bug fixes (`apply-local-fixes.rb`)
+
+Fixes merged into this repo's spec since 25.0.0 that upstream does not carry
+yet. Run after `apply-sdk-patches.rb`. Schemas restored wholesale are kept
+verbatim in `local-fixes.yaml`; only restore a schema wholesale when upstream
+adds nothing to it (`ProtocolOidc` is the 25.x body plus upstream's new
+`issuer`).
+
+| Fix | What is re-applied |
+|---|---|
+| #1717 | `UserFactorVerifyResult.WAITING` |
+| #1700 | `DomainValidationStatus.FAILED_TO_VERIFY`; `DevicePostureChecks` with typed `include`, and `DeviceAssurance.devicePostureChecks` |
+| #1710 | `getDevice` `expand=providers`; `Device.providers` now typed with upstream's `DeviceProvider` |
+| #1711 | `listUserGroups` `after`/`limit`, with `x-preserve-compat` |
+| #1712 | `listDevices` `fields`, with `x-preserve-compat`, appended last to keep 25.x positional order |
+| #1695 | `IdentityProviderProtocol` discriminator base for `IdentityProvider.protocol` and the five `Protocol*` subtypes |
+| #1622 | `expirePasswordWithTempPassword` returns `TempPassword` (upstream points at lowercase `tempPassword`) |
+| #1615 | `LinksResend.resend` is `List<HrefObject>` |
+| #1653 | `LogAuthenticationContext.rootSessionId` |
+| #1684 | `UserFactorActivateResponse` fields |
+| #1686 | `User/GroupSchemaAttribute` enum items and `unique` as `string` |
+| #1672 | OAuth2 client JWK request `kty` discriminator, EC `crv`, `nullabe` typo |
+| compat | `getUser` returns `User` (not `UserGetSingleton`), `getDevice` returns `Device` (not `DeviceWithProviders`). Upstream's `allOf` wrappers generate as unrelated classes, not subclasses, so the new return types break every caller. |
