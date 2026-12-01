@@ -50,7 +50,7 @@ adds nothing to it (`ProtocolOidc` is the 25.x body plus upstream's new
 | #1653 | `LogAuthenticationContext.rootSessionId` |
 | #1684 | `UserFactorActivateResponse` fields |
 | #1686 | `User/GroupSchemaAttribute` enum items and `unique` as `string` |
-| #1672 | OAuth2 client JWK request `kty` discriminator, EC `crv`, `nullabe` typo |
+| #1672 | OAuth2 client JWK request and response models: `kty` discriminator, `alg`/`use`, EC `crv`, `nullabe` typo |
 | compat | `getUser` returns `User` (not `UserGetSingleton`), `getDevice` returns `Device` (not `DeviceWithProviders`). Upstream's `allOf` wrappers generate as unrelated classes, not subclasses, so the new return types break every caller. |
 
 ## Weekly drift check

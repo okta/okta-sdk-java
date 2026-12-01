@@ -74259,17 +74259,75 @@ components:
         - alg
         - use
     OAuth2ClientJsonSigningKeyResponse:
-      x-okta-ignore-redocly-rules-for-sdk: true
       title: Signing Key
       description: A [JSON Web Key (JWK)](https://tools.ietf.org/html/rfc7517) is a JSON representation of a cryptographic key. Okta uses signing keys to verify the signature of a JWT when provided for the `private_key_jwt` client authentication method or for a signed authorize request object. Okta supports both RSA and Elliptic Curve (EC) keys for signing tokens.
-      oneOf:
-        - $ref: '#/components/schemas/OAuth2ClientJsonWebKeyRsaResponse'
-        - $ref: '#/components/schemas/OAuth2ClientJsonWebKeyECResponse'
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique ID of the OAuth Client JSON Web Key
+          example: pks2f4zrZbs8nUa7p0g4
+          readOnly: true
+          nullable: false
+        created:
+          type: string
+          description: Timestamp when the OAuth 2.0 client JSON Web Key was created
+          example: '2023-02-21T20:08:24.000Z'
+          readOnly: true
+          nullable: false
+        lastUpdated:
+          type: string
+          description: Timestamp when the OAuth 2.0 client JSON Web Key was updated
+          example: '2023-02-21T20:08:24.000Z'
+          readOnly: true
+          nullable: false
+        _links:
+          $ref: '#/components/schemas/OAuthClientSecretLinks'
+          readOnly: true
+          nullable: false
+        kid:
+          type: string
+          description: Unique identifier of the JSON Web Key in the OAuth 2.0 client's JWKS
+          example: SIMcCQNY3uwXoW3y0vf6VxiBb5n9pf8L2fK8d-FIbm4
+          nullable: true
+        status:
+          type: string
+          enum: ['ACTIVE', 'INACTIVE']
+          description: Status of the OAuth 2.0 client JSON Web Key
+          example: ACTIVE
+          nullable: false
+        kty:
+          type: string
+          description: Cryptographic algorithm family for the certificate's key pair
+          example: RSA
+          nullable: false
+          enum:
+            - RSA
+            - EC
+        alg:
+          type: string
+          description: Algorithm used in the key
+          example: RS256
+          nullable: false
+        use:
+          type: string
+          description: Acceptable use of the JSON Web Key
+          example: sig
+          nullable: false
+          enum:
+            - sig
       discriminator:
         propertyName: kty
         mapping:
           RSA: '#/components/schemas/OAuth2ClientJsonWebKeyRsaResponse'
           EC: '#/components/schemas/OAuth2ClientJsonWebKeyECResponse'
+      required:
+        - id
+        - created
+        - lastUpdated
+        - kty
+        - alg
+        - use
     OAuth2ClientJsonWebKeyECRequest:
       title: EC Signing Key
       description: An EC signing key
@@ -74299,26 +74357,31 @@ components:
          - y
          - crv
     OAuth2ClientJsonWebKeyECResponse:
-      title: EC signing key
+      title: EC Signing Key
       description: An EC signing key
       allOf:
-        - $ref: '#/components/schemas/OAuth2ClientJsonWebKeyRequestBase'
-        - $ref: '#/components/schemas/OAuth2ClientJsonWebKeyResponseBase'
-      type: object
+        - $ref: '#/components/schemas/OAuth2ClientJsonSigningKeyResponse'
+        - type: object
       properties:
-        kty:
-          type: string
-          description: Cryptographic algorithm family for the certificate's key pair
-          example: EC
-          nullable: false
-          enum:
-            - EC
         x:
           type: string
           description: The public x coordinate for the elliptic curve point
-        'y':
+        y:
           type: string
           description: The public y coordinate for the elliptic curve point
+        crv:
+          type: string
+          description: The cryptographic curve used with the key
+          example: P-256
+          nullable: false
+          enum:
+            - P-256
+            - P-384
+            - P-521
+      required:
+         - x
+         - y
+         - crv
     OAuth2ClientJsonWebKeyRequestBase:
       type: object
       properties:
@@ -74421,13 +74484,11 @@ components:
       required:
         - e
         - n
-    # ProtocolOidc: 25.0.6 definition plus upstream 2026.44.0's new `issuer` property.
     OAuth2ClientJsonWebKeyRsaResponse:
-      title: RSA signing key
+      title: RSA Signing Key
       description: An RSA signing key
       allOf:
-        - $ref: '#/components/schemas/OAuth2ClientJsonWebKeyRequestBase'
-        - $ref: '#/components/schemas/OAuth2ClientJsonWebKeyResponseBase'
+        - $ref: '#/components/schemas/OAuth2ClientJsonSigningKeyResponse'
       type: object
       properties:
         e:
@@ -74435,18 +74496,14 @@ components:
           description: RSA key value (exponent) for key binding
           example: AQAB
           nullable: false
-        kty:
-          type: string
-          description: Cryptographic algorithm family for the certificate's key pair
-          example: RSA
-          nullable: false
-          enum:
-            - RSA
-        'n':
+        n:
           type: string
           description: RSA key value (modulus) for key binding
           example: mkC6yAJVvFwUlmM9gKjb2d-YK5qHFt-mXSsbjWKKs4EfNm-BoQeeovBZtSACyaqLc8IYFTPEURFcbDQ9DkAL04uUIRD2gaHYY7uK0jsluEaXGq2RAIsmzAwNTzkiDw4q9pDL_q7n0f_SDt1TsMaMQayB6bU5jWsmqcWJ8MCRJ1aJMjZ16un5UVx51IIeCbe4QRDxEXGAvYNczsBoZxspDt28esSpq5W0dBFxcyGVudyl54Er3FzAguhgfMVjH-bUec9j2Tl40qDTktrYgYfxz9pfjm01Hl4WYP1YQxeETpSL7cQ5Ihz4jGDtHUEOcZ4GfJrPzrGpUrak8Qp5xcwCqQ
           nullable: false
+      required:
+        - e
+        - n
     OAuth2ClientSecret:
       type: object
       properties:
@@ -79241,8 +79298,6 @@ components:
                 example: openid
             settings:
               $ref: '#/components/schemas/OidcSettings'
-    # Not a schema: the listDevices `fields` query parameter from 25.0.6 (#1712),
-    # parked here so apply-local-fixes.rb can re-insert it verbatim.
     ProtocolSaml:
       title: SAML 2.0 Protocol
       description: Protocol settings for the [SAML 2.0 Authentication Request Protocol](http://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf)

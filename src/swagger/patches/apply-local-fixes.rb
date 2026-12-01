@@ -12,7 +12,10 @@ require_relative "spec_edit"
 f = ARGV[0] or abort "usage: #{$0} <api.yaml>"
 e = SpecEdit.new(File.read(f))
 saved = File.read(File.join(__dir__, "local-fixes.yaml"))
-saved_schema = ->(n) { SpecEdit.schema_in(saved, n) or abort "#{n} missing from local-fixes.yaml" }
+# Comment lines in local-fixes.yaml document the file; never copy them into the spec.
+saved_schema = ->(n) {
+  (SpecEdit.schema_in(saved, n) or abort "#{n} missing from local-fixes.yaml").gsub(/^ *#.*\n/, "")
+}
 
 restore = ->(name, tag) {
   want = saved_schema.(name)
@@ -141,9 +144,12 @@ restore.("UserFactorActivateResponse", "[#1684]")
 # [#1686] User/GroupSchemaAttribute enum items as string; `unique` as string
 %w[UserSchemaAttribute GroupSchemaAttribute].each { |n| restore.(n, "[#1686]") }
 
-# [#1672] OAuth2 client JWK requests: kty discriminator on the parent, EC crv,
-# `nullabe` typo fixed
-%w[OAuth2ClientJsonSigningKeyRequest OAuth2ClientJsonWebKeyECRequest OAuth2ClientJsonWebKeyRsaRequest].each { |n| restore.(n, "[#1672]") }
+# [#1672] OAuth2 client JWKs: kty discriminator on the parent, EC crv,
+# `nullabe` typo fixed. Responses too: upstream moved alg/use/crv onto
+# request/response bases that don't generate as superclasses, so the getters
+# JwkResponseDeserializer and ApplicationSSOPublicKeysIT use disappear.
+%w[OAuth2ClientJsonSigningKeyRequest OAuth2ClientJsonWebKeyECRequest OAuth2ClientJsonWebKeyRsaRequest
+   OAuth2ClientJsonSigningKeyResponse OAuth2ClientJsonWebKeyECResponse OAuth2ClientJsonWebKeyRsaResponse].each { |n| restore.(n, "[#1672]") }
 
 # [compat] getUser / getDevice response types. Upstream returns UserGetSingleton
 # and DeviceWithProviders, both `allOf: [User|Device, {...}]`. openapi-generator
