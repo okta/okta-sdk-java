@@ -213,9 +213,9 @@ class PagedIterationCoverageIT extends ITSupport {
         logger.debug("    listAuthenticatorsPaged(headers): {} items", count)
 
         // PolicyApi - list policies by type (8 params: type, status, q, expand, sortBy, limit, resourceId, after)
-        count = iteratePaged(policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null), 3)
+        count = iteratePaged(policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null), 3)
         logger.debug("    listPoliciesPaged(OKTA_SIGN_ON): {} items", count)
-        count = iteratePaged(policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null, headers), 3)
+        count = iteratePaged(policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null, headers), 3)
         logger.debug("    listPoliciesPaged(OKTA_SIGN_ON, headers): {} items", count)
 
         // UserTypeApi - list user types

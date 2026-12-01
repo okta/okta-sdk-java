@@ -639,7 +639,7 @@ class TargetedApiCoverageIT extends ITSupport {
         // Get a real policy ID
         String policyId = "dummyPolicy"
         try {
-            def policies = policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null, null)
+            def policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null)
             if (!policies.isEmpty()) policyId = policies[0].id
         } catch (Exception ignored) {}
         logger.debug("Using policy {}", policyId)
@@ -674,8 +674,8 @@ class TargetedApiCoverageIT extends ITSupport {
         exercise("getMapping+h")       { policyApi.getPolicyMapping(policyId, "dummyMapping", headers) }
         exercise("getRule")            { policyApi.getPolicyRule(policyId, "dummyRule") }
         exercise("getRule+h")          { policyApi.getPolicyRule(policyId, "dummyRule", headers) }
-        exercise("listPolicies")       { policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null, null) }
-        exercise("listPolicies+h")     { policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null, null, headers) }
+        exercise("listPolicies")       { policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null) }
+        exercise("listPolicies+h")     { policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null, headers) }
         exercise("listApps")           { policyApi.listPolicyApps(policyId) }
         exercise("listApps+h")         { policyApi.listPolicyApps(policyId, headers) }
         exercise("listMappings")       { policyApi.listPolicyMappings(policyId) }
@@ -697,8 +697,8 @@ class TargetedApiCoverageIT extends ITSupport {
         exercisePaged("listMappingsPaged+h"){ policyApi.listPolicyMappingsPaged(policyId, headers) }
         exercisePaged("listRulesPaged")     { policyApi.listPolicyRulesPaged(policyId, null) }
         exercisePaged("listRulesPaged+h")   { policyApi.listPolicyRulesPaged(policyId, null, headers) }
-        exercisePaged("listPoliciesPaged")  { policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null) }
-        exercisePaged("listPoliciesPaged+h"){ policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null, headers) }
+        exercisePaged("listPoliciesPaged")  { policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null) }
+        exercisePaged("listPoliciesPaged+h"){ policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null, headers) }
 
         // Re-activate in case we deactivated it
         try { policyApi.activatePolicy(policyId) } catch (Exception ignored) {}
@@ -1095,7 +1095,7 @@ class TargetedApiCoverageIT extends ITSupport {
         ex("getMapping-2")       { pa.getPolicyMapping("x", null) }
         ex("getRule-1")          { pa.getPolicyRule(null, "x") }
         ex("getRule-2")          { pa.getPolicyRule("x", null) }
-        ex("listPolicies-1")     { pa.listPolicies(null, null, null, null, null, null, null, null) }
+        ex("listPolicies-1")     { pa.listPolicies((PolicyType) null, null, null, null, null, null, null, null) }
         ex("listApps-1")         { pa.listPolicyApps(null) }
         ex("listMappings-1")     { pa.listPolicyMappings(null) }
         ex("listRules-1")        { pa.listPolicyRules(null, null) }
@@ -1523,10 +1523,10 @@ class TargetedApiCoverageIT extends ITSupport {
 
         // lambda$listPoliciesPaged$1  (72%  else-branch nc)
         exercisePagedElseBranch("listPoliciesPaged") {
-            policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null)
+            policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null)
         }
         exercisePagedElseBranch("listPoliciesPaged+h") {
-            policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, null,
+            policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null,
                     Collections.<String, String>emptyMap())
         }
 
