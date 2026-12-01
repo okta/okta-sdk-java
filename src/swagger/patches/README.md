@@ -66,9 +66,8 @@ runs `src/ci/spec_drift.rb`. The script:
    the latest one. Those patches are either fixed upstream (delete them) or no
    longer match (update them).
 
-It posts a summary to `#developer-products-watercooler` and stores the full
-Markdown and JSON reports as job artifacts. Drift never fails the job; only
-an error in the script does, and that posts a failure message instead.
+It stores the Markdown and JSON reports as job artifacts (`spec-drift/`).
+Drift never fails the job; only an error in the script does.
 
 Run it locally:
 

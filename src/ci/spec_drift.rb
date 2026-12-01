@@ -44,8 +44,6 @@ OptionParser.new do |o|
   o.on("--upstream SRC", "Upstream spec file or URL") { |v| opts[:upstream] = v }
   o.on("--json OUT", "Write a JSON report") { |v| opts[:json] = v }
   o.on("--markdown OUT", "Write a Markdown report") { |v| opts[:markdown] = v }
-  o.on("--slack OUT", "Write a Slack Block Kit payload (no channel)") { |v| opts[:slack] = v }
-  o.on("--report-url URL", "Link included in the Slack message") { |v| opts[:report_url] = v }
 end.parse!
 
 def fetch(src)
@@ -193,27 +191,6 @@ if opts[:markdown]
   File.write(opts[:markdown], md)
 end
 
-if opts[:slack]
-  c = report["counts"]
-  head = if !report["drift"] then ":white_check_mark: *Okta Java SDK: OpenAPI spec is up to date with upstream*"
-         elsif report["breaking"] then ":warning: *Okta Java SDK: upstream OpenAPI spec has drifted (potentially breaking)*"
-         else ":information_source: *Okta Java SDK: upstream OpenAPI spec has drifted*"
-         end
-  text = [
-    head,
-    "SDK `#{report["local_version"]}` → upstream `#{report["upstream_version"]}`",
-    "Operations: +#{c["operations_added"]} / -#{c["operations_removed"]} / ~#{c["operations_changed"]}   " \
-      "Schemas: +#{c["schemas_added"]} / -#{c["schemas_removed"]} / ~#{c["schemas_changed"]}",
-  ]
-  text << "Patches no longer applying: #{report["patches_not_applied"].map { |t| "`#{t}`" }.join(", ")}" unless report["patches_not_applied"].empty?
-  blocks = [{ "type" => "section", "text" => { "type" => "mrkdwn", "text" => text.join("\n") } }]
-  if opts[:report_url]
-    blocks << { "type" => "actions", "elements" => [
-      { "type" => "button", "text" => { "type" => "plain_text", "text" => "View full report" }, "url" => opts[:report_url] },
-    ] }
-  end
-  File.write(opts[:slack], JSON.generate({ "text" => text.first, "blocks" => blocks }))
-end
 
 puts "SDK spec #{report["local_version"]}, upstream #{report["upstream_version"]}: " +
   counts.map { |k, v| "#{k}=#{v}" }.join(" ") + " breaking=#{report["breaking"]}"
