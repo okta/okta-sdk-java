@@ -20669,7 +20669,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateOrUpdatePolicy'
+              $ref: '#/components/schemas/Policy'
         required: true
       responses:
         '200':
@@ -20677,7 +20677,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreateOrUpdatePolicy'
+                $ref: '#/components/schemas/Policy'
               examples:
                 password:
                   $ref: '#/components/examples/password-policy-response'
@@ -20833,7 +20833,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateOrUpdatePolicy'
+              $ref: '#/components/schemas/Policy'
         required: true
       responses:
         '200':
@@ -60754,15 +60754,6 @@ components:
               description: Policy conditions aren't supported. Conditions are applied at the rule level for this policy type.
               default: null
               nullable: true
-            _embedded:
-              type: object
-              properties:
-                resourceType:
-                  type: string
-                  description: The resource that this policy controls. For the [Okta account management policy](https://developer.okta.com/docs/guides/okta-account-management-policy/main/#example-response), `END_USER_ACCOUNT_MANAGEMENT` is returned. For other policies, `APP` is returned.
-              additionalProperties:
-                type: object
-                properties: {}
     AccessPolicyConstraint:
       description: |-
         Consists of a `POSSESSION` constraint, a `KNOWLEDGE` constraint, or both. You can't configure an `INHERENCE` constraint, but an inherence factor can satisfy the second part of a 2FA assurance if no other constraints are specified.
@@ -67627,15 +67618,6 @@ components:
               description: Policy conditions aren't supported. Conditions are applied at the rule level for this policy type.
               default: null
               nullable: true
-            _embedded:
-              type: object
-              properties:
-                resourceType:
-                  type: string
-                  description: The resource that this policy controls. For the [Okta account management policy](https://developer.okta.com/docs/guides/okta-account-management-policy/main/#example-response), `END_USER_ACCOUNT_MANAGEMENT` is returned. For other policies, `APP` is returned.
-              additionalProperties:
-                type: object
-                properties: {}
     DeviceSignalCollectionPolicyPlatformOperatingSystemType:
       description: The type of operating system
       type: string
@@ -69603,9 +69585,22 @@ components:
           items:
             type: string
     GroupProfile:
-      anyOf:
+      description: |-
+        Specifies required and optional properties for a group. The `objectClass` of a group determines which additional properties are available.
+
+        You can extend group profiles with custom properties, but you must first add the properties to the group profile schema before you can reference them. Use the Profile Editor in the Admin Console or the [Schemas API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Schema/) to manage schema extensions.
+
+        Custom properties can contain HTML tags. It is the client's responsibility to escape or encode this data before displaying it. Use [best-practices](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) to prevent cross-site scripting.
+      oneOf:
         - $ref: '#/components/schemas/OktaUserGroupProfile'
         - $ref: '#/components/schemas/OktaActiveDirectoryGroupProfile'
+      discriminator:
+        propertyName: objectClass
+        mapping:
+          okta:user_group: '#/components/schemas/OktaUserGroupProfile'
+          okta:windows_security_principal: '#/components/schemas/OktaActiveDirectoryGroupProfile'
+      additionalProperties: true
+      x-okta-extensible: true
     GroupProfileResult:
       type: object
       properties:
@@ -75623,10 +75618,6 @@ components:
         Profile for a group that is imported from Active Directory.
 
         The `objectClass` for such groups is `okta:windows_security_principal`.
-
-        You can extend group profiles with custom properties, but you must first add the properties to the group profile schema before you can reference them. Use the Profile Editor in the Admin Console or the [Schemas API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Schema/) to manage schema extensions.
-
-        Custom properties can contain HTML tags. It is the client's responsibility to escape or encode this data before displaying it. Use [best-practices](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) to prevent cross-site scripting.
       type: object
       properties:
         description:
@@ -75641,10 +75632,34 @@ components:
           type: string
           example: VKzYZ1C+IkSZxIWlrW5ITg==
           description: Base-64 encoded GUID (`objectGUID`) of the Windows group
+        groupScope:
+          type: string
+          example: Global
+          description: The scope of the Windows group (DomainLocal, Global, or Universal)
+        groupType:
+          type: string
+          example: Security
+          description: The type of the Windows group (Security or Distribution)
+        managedBy:
+          type: string
+          nullable: true
+          example: CN=IT Admin,CN=Users,DC=example,DC=com
+          description: Distinguished name of the group that manages this group
         name:
           type: string
           example: West Coast users
           description: Name of the Windows group
+        objectClass:
+          type: string
+          readOnly: true
+          description: The object class type
+          enum:
+            - okta:windows_security_principal
+          example: okta:windows_security_principal
+        objectSid:
+          type: string
+          example: S-1-5-21-3623811015-3361044348-30300820-1013
+          description: The Windows Security Identifier (SID) for the group
         samAccountName:
           type: string
           example: West Coast users
@@ -75653,6 +75668,8 @@ components:
           type: string
           example: EXAMPLE\\West Coast users
           description: Fully qualified name of the Windows group
+      additionalProperties: true
+      x-okta-extensible: true
     OktaDeviceRiskChangeEvent:
       description: The device risk level changed
       type: object
@@ -76111,10 +76128,6 @@ components:
         and custom profile properties for a group.
 
         The `objectClass` for these groups is `okta:user_group`.
-
-        You can extend group profiles with custom properties, but you must first add the properties to the group profile schema before you can reference them. Use the Profile Editor in the Admin Console or the [Schemas API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Schema/) to manage schema extensions.
-
-        Custom properties can contain HTML tags. It is the client's responsibility to escape or encode this data before displaying it. Use [best-practices](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) to prevent cross-site scripting.
       type: object
       properties:
         description:
@@ -76125,7 +76138,15 @@ components:
           type: string
           example: West Coast users
           description: Name of the group
+        objectClass:
+          type: string
+          readOnly: true
+          description: The object class type
+          enum:
+            - okta:user_group
+          example: okta:user_group
       x-okta-extensible: true
+      additionalProperties: true
     OktaUserRiskChangeEvent:
       description: The user risk level changed
       type: object
@@ -81278,6 +81299,8 @@ components:
         type:
           type: string
           description: The type of attribute statements object
+          enum:
+            - EXPRESSION
           example: EXPRESSION
         values:
           type: array
@@ -81319,6 +81342,8 @@ components:
         type:
           type: string
           description: The type of attribute statements object
+          enum:
+            - GROUP
           example: GROUP
     SamlCredentials:
       description: Federation Trust Credentials for verifying assertions from the IdP and signing requests to the IdP
@@ -85417,13 +85442,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: call
             profile:
               $ref: '#/components/schemas/UserFactorCallProfile'
-            provider:
-              enum:
-                - OKTA
     UserFactorCallProfile:
       type: object
       properties:
@@ -85445,13 +85465,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: email
             profile:
               $ref: '#/components/schemas/UserFactorEmailProfile'
-            provider:
-              enum:
-                - OKTA
     UserFactorEmailProfile:
       type: object
       properties:
@@ -85499,9 +85514,6 @@ components:
           properties:
             profile:
               $ref: '#/components/schemas/UserFactorPushProfile'
-            provider:
-              enum:
-                - OKTA
     UserFactorPushProfile:
       type: object
       properties:
@@ -85645,13 +85657,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: sms
             profile:
               $ref: '#/components/schemas/UserFactorSMSProfile'
-            provider:
-              enum:
-                - OKTA
     UserFactorSMSProfile:
       type: object
       properties:
@@ -85667,13 +85674,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: question
             profile:
               $ref: '#/components/schemas/UserFactorSecurityQuestionProfile'
-            provider:
-              enum:
-                - OKTA
     UserFactorSecurityQuestionProfile:
       type: object
       properties:
@@ -85766,14 +85768,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: token
             profile:
               $ref: '#/components/schemas/UserFactorTokenProfile'
-            provider:
-              enum:
-                - RSA
-                - SYMANTEC
             verify:
               oneOf:
                 - $ref: '#/components/schemas/UserFactorTokenVerifyRSA'
@@ -85798,13 +85794,8 @@ components:
             factorProfileId:
               description: ID of an existing Custom TOTP factor profile. To create this, see [Custom TOTP factor](https://help.okta.com/okta_help.htm?id=ext-mfa-totp).
               type: string
-            factorType:
-              example: token:hotp
             profile:
               $ref: '#/components/schemas/UserFactorTokenHOTPProfile'
-            provider:
-              enum:
-                - CUSTOM
     UserFactorTokenHOTPProfile:
       type: object
       properties:
@@ -85818,13 +85809,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: token:hardware
             profile:
               $ref: '#/components/schemas/UserFactorTokenProfile'
-            provider:
-              enum:
-                - YUBICO
             verify:
               type: object
               properties:
@@ -85845,14 +85831,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: token:software:totp
             profile:
               $ref: '#/components/schemas/UserFactorTokenProfile'
-            provider:
-              enum:
-                - OKTA
-                - GOOGLE
     UserFactorTokenVerifyRSA:
       title: RSA SecurID
       type: object
@@ -85896,13 +85876,8 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: u2f
             profile:
               $ref: '#/components/schemas/UserFactorU2FProfile'
-            provider:
-              enum:
-                - FIDO
     UserFactorU2FProfile:
       type: object
       properties:
@@ -86010,11 +85985,11 @@ components:
             properties: {}
           readOnly: true
         _embedded:
-          allOf:
-            - additionalProperties:
-                type: object
-                nullable: true
-                readOnly: true
+          type: object
+          additionalProperties:
+            type: object
+            nullable: true
+            readOnly: true
         _links:
           $ref: '#/components/schemas/UserFactorLinks'
     UserFactorVerifyResponseWaiting:
@@ -86087,26 +86062,16 @@ components:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: web
             profile:
               $ref: '#/components/schemas/UserFactorWebProfile'
-            provider:
-              enum:
-                - DUO
     UserFactorWebAuthn:
       title: webauthn
       allOf:
         - $ref: '#/components/schemas/UserFactor'
         - type: object
           properties:
-            factorType:
-              example: webauthn
             profile:
               $ref: '#/components/schemas/UserFactorWebAuthnProfile'
-            provider:
-              enum:
-                - FIDO
     UserFactorWebAuthnProfile:
       type: object
       properties:

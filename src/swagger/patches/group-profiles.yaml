@@ -1,0 +1,103 @@
+# Pre-refresh (SDK 25.x) group profile schemas, restored by apply-sdk-patches.rb [6].
+# Source: src/swagger/api.yaml at 1c19c93b37f.
+components:
+  schemas:
+    GroupProfile:
+      description: |-
+        Specifies required and optional properties for a group. The `objectClass` of a group determines which additional properties are available.
+
+        You can extend group profiles with custom properties, but you must first add the properties to the group profile schema before you can reference them. Use the Profile Editor in the Admin Console or the [Schemas API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Schema/) to manage schema extensions.
+
+        Custom properties can contain HTML tags. It is the client's responsibility to escape or encode this data before displaying it. Use [best-practices](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) to prevent cross-site scripting.
+      oneOf:
+        - $ref: '#/components/schemas/OktaUserGroupProfile'
+        - $ref: '#/components/schemas/OktaActiveDirectoryGroupProfile'
+      discriminator:
+        propertyName: objectClass
+        mapping:
+          okta:user_group: '#/components/schemas/OktaUserGroupProfile'
+          okta:windows_security_principal: '#/components/schemas/OktaActiveDirectoryGroupProfile'
+      additionalProperties: true
+      x-okta-extensible: true
+    OktaUserGroupProfile:
+      description: |-
+        Profile for any group that is not imported from Active Directory. Specifies the standard
+        and custom profile properties for a group.
+
+        The `objectClass` for these groups is `okta:user_group`.
+      type: object
+      properties:
+        description:
+          type: string
+          example: All users West of The Rockies
+          description: Description of the group
+        name:
+          type: string
+          example: West Coast users
+          description: Name of the group
+        objectClass:
+          type: string
+          readOnly: true
+          description: The object class type
+          enum:
+            - okta:user_group
+          example: okta:user_group
+      x-okta-extensible: true
+      additionalProperties: true
+    OktaActiveDirectoryGroupProfile:
+      description: |-
+        Profile for a group that is imported from Active Directory.
+
+        The `objectClass` for such groups is `okta:windows_security_principal`.
+      type: object
+      properties:
+        description:
+          type: string
+          example: All users in the engineering department
+          description: Description of the Windows group
+        dn:
+          type: string
+          example: CN=West Coast users,OU=West Coast,DC=example,DC=com
+          description: The distinguished name of the Windows group
+        externalId:
+          type: string
+          example: VKzYZ1C+IkSZxIWlrW5ITg==
+          description: Base-64 encoded GUID (`objectGUID`) of the Windows group
+        groupScope:
+          type: string
+          example: Global
+          description: The scope of the Windows group (DomainLocal, Global, or Universal)
+        groupType:
+          type: string
+          example: Security
+          description: The type of the Windows group (Security or Distribution)
+        managedBy:
+          type: string
+          nullable: true
+          example: CN=IT Admin,CN=Users,DC=example,DC=com
+          description: Distinguished name of the group that manages this group
+        name:
+          type: string
+          example: West Coast users
+          description: Name of the Windows group
+        objectClass:
+          type: string
+          readOnly: true
+          description: The object class type
+          enum:
+            - okta:windows_security_principal
+          example: okta:windows_security_principal
+        objectSid:
+          type: string
+          example: S-1-5-21-3623811015-3361044348-30300820-1013
+          description: The Windows Security Identifier (SID) for the group
+        samAccountName:
+          type: string
+          example: West Coast users
+          description: Pre-Windows 2000 name of the Windows group
+        windowsDomainQualifiedName:
+          type: string
+          example: EXAMPLE\\West Coast users
+          description: Fully qualified name of the Windows group
+      additionalProperties: true
+      x-okta-extensible: true
