@@ -177,7 +177,6 @@ class TargetedApiCoverageIT extends ITSupport {
 
     // =====================================================================
     // 2. Application Related APIs
-    //    - ApplicationCrossAppAccessConnectionsApi (38%)
     //    - ApplicationFeaturesApi                  (83%)
     //    - ApplicationTokensApi                    (88%)
     //    - ApplicationGrantsApi                    (89%)
@@ -187,7 +186,6 @@ class TargetedApiCoverageIT extends ITSupport {
     @Scenario("targeted-application-apis")
     void testApplicationRelatedApiCoverage() {
         ApiClient client = getClient()
-        def crossAppApi  = new ApplicationCrossAppAccessConnectionsApi(client)
         def featuresApi  = new ApplicationFeaturesApi(client)
         def tokensApi    = new ApplicationTokensApi(client)
         def grantsApi    = new ApplicationGrantsApi(client)
@@ -210,21 +208,6 @@ class TargetedApiCoverageIT extends ITSupport {
                 true, null)
             appId = app.getId()
             logger.debug("Created app {}", appId)
-
-            // --- ApplicationCrossAppAccessConnectionsApi (5 methods  2) ---
-            logger.debug("\nApplicationCrossAppAccessConnectionsApi:")
-            exercise("create")     { crossAppApi.createCrossAppAccessConnection(appId, new OrgCrossAppAccessConnection()) }
-            exercise("create+h")   { crossAppApi.createCrossAppAccessConnection(appId, new OrgCrossAppAccessConnection(), headers) }
-            exercise("get")        { crossAppApi.getCrossAppAccessConnection(appId, "dummyConn") }
-            exercise("get+h")      { crossAppApi.getCrossAppAccessConnection(appId, "dummyConn", headers) }
-            exercise("update")     { crossAppApi.updateCrossAppAccessConnection(appId, "dummyConn", new OrgCrossAppAccessConnectionPatchRequest()) }
-            exercise("update+h")   { crossAppApi.updateCrossAppAccessConnection(appId, "dummyConn", new OrgCrossAppAccessConnectionPatchRequest(), headers) }
-            exercise("delete")     { crossAppApi.deleteCrossAppAccessConnection(appId, "dummyConn") }
-            exercise("delete+h")   { crossAppApi.deleteCrossAppAccessConnection(appId, "dummyConn", headers) }
-            exercise("getAll")     { crossAppApi.getAllCrossAppAccessConnections(appId, null, null) }
-            exercise("getAll+h")   { crossAppApi.getAllCrossAppAccessConnections(appId, null, null, headers) }
-            exercisePaged("getAllPaged")   { crossAppApi.getAllCrossAppAccessConnectionsPaged(appId, null, null) }
-            exercisePaged("getAllPaged+h") { crossAppApi.getAllCrossAppAccessConnectionsPaged(appId, null, null, headers) }
 
             // --- ApplicationFeaturesApi (3 methods  2) ---
             logger.debug("\nApplicationFeaturesApi:")
@@ -771,8 +754,8 @@ class TargetedApiCoverageIT extends ITSupport {
         exercise("stop+h")             { agentApi.stopAgentPoolsUpdate(poolId, "dummyUpdate", headers) }
         exercise("updateUpdate")       { agentApi.updateAgentPoolsUpdate(poolId, "dummyUpdate", new AgentPoolUpdate()) }
         exercise("updateUpdate+h")     { agentApi.updateAgentPoolsUpdate(poolId, "dummyUpdate", new AgentPoolUpdate(), headers) }
-        exercise("updateSettings")     { agentApi.updateAgentPoolsUpdateSettings(poolId, new AgentPoolUpdateSetting()) }
-        exercise("updateSettings+h")   { agentApi.updateAgentPoolsUpdateSettings(poolId, new AgentPoolUpdateSetting(), headers) }
+        exercise("updateSettings")     { agentApi.updateAgentPoolsUpdateSettings(poolId, new AgentPoolUpdateSettingRequest()) }
+        exercise("updateSettings+h")   { agentApi.updateAgentPoolsUpdateSettings(poolId, new AgentPoolUpdateSettingRequest(), headers) }
         // Paged
         exercisePaged("listPoolsPaged")      { agentApi.listAgentPoolsPaged(null, null, null) }
         exercisePaged("listPoolsPaged+h")    { agentApi.listAgentPoolsPaged(null, null, null, headers) }
@@ -800,7 +783,7 @@ class TargetedApiCoverageIT extends ITSupport {
             UserOAuthApi, SubscriptionApi, UserLinkedObjectApi,
             OrgSettingContactApi, ProfileMappingApi, ApplicationTokensApi,
             UserTypeApi, GroupOwnerApi, ApplicationSsoCredentialKeyApi,
-            ApplicationGrantsApi, ApplicationCrossAppAccessConnectionsApi,
+            ApplicationGrantsApi,
             AgentPoolsApi, AuthenticatorApi, PolicyApi,
             UserGrantApi, OAuth2ResourceServerCredentialsKeysApi,
         ].each { clazz ->
@@ -834,19 +817,6 @@ class TargetedApiCoverageIT extends ITSupport {
         ex("revokeApiToken-1")  { at.revokeApiToken(null) }
         ex("upsertApiToken-1")  { at.upsertApiToken(null, new ApiTokenUpdate()) }
         ex("upsertApiToken-2")  { at.upsertApiToken("x", (ApiTokenUpdate) null) }
-
-        // --- ApplicationCrossAppAccessConnectionsApi (10 null checks) ---
-        def cc = new ApplicationCrossAppAccessConnectionsApi(c)
-        ex("createConn-1")  { cc.createCrossAppAccessConnection(null, new OrgCrossAppAccessConnection()) }
-        ex("createConn-2")  { cc.createCrossAppAccessConnection("x", (OrgCrossAppAccessConnection) null) }
-        ex("deleteConn-1")  { cc.deleteCrossAppAccessConnection(null, "x") }
-        ex("deleteConn-2")  { cc.deleteCrossAppAccessConnection("x", null) }
-        ex("getAllConn-1")   { cc.getAllCrossAppAccessConnections(null, null, null) }
-        ex("getConn-1")     { cc.getCrossAppAccessConnection(null, "x") }
-        ex("getConn-2")     { cc.getCrossAppAccessConnection("x", null) }
-        ex("updateConn-1")  { cc.updateCrossAppAccessConnection(null, "x", new OrgCrossAppAccessConnectionPatchRequest()) }
-        ex("updateConn-2")  { cc.updateCrossAppAccessConnection("x", null, new OrgCrossAppAccessConnectionPatchRequest()) }
-        ex("updateConn-3")  { cc.updateCrossAppAccessConnection("x", "y", (OrgCrossAppAccessConnectionPatchRequest) null) }
 
         // --- ApplicationFeaturesApi (6 null checks) ---
         def af = new ApplicationFeaturesApi(c)
@@ -1168,8 +1138,8 @@ class TargetedApiCoverageIT extends ITSupport {
         ex("updateUpd-1")       { ap.updateAgentPoolsUpdate(null, "x", new AgentPoolUpdate()) }
         ex("updateUpd-2")       { ap.updateAgentPoolsUpdate("x", null, new AgentPoolUpdate()) }
         ex("updateUpd-3")       { ap.updateAgentPoolsUpdate("x", "x", (AgentPoolUpdate) null) }
-        ex("updateSettings-1")  { ap.updateAgentPoolsUpdateSettings(null, new AgentPoolUpdateSetting()) }
-        ex("updateSettings-2")  { ap.updateAgentPoolsUpdateSettings("x", (AgentPoolUpdateSetting) null) }
+        ex("updateSettings-1")  { ap.updateAgentPoolsUpdateSettings(null, new AgentPoolUpdateSettingRequest()) }
+        ex("updateSettings-2")  { ap.updateAgentPoolsUpdateSettings("x", (AgentPoolUpdateSettingRequest) null) }
 
         logger.debug("\n Null-param validation (Policy & Agent APIs) complete!")
     }
@@ -1309,7 +1279,6 @@ class TargetedApiCoverageIT extends ITSupport {
 
     // =====================================================================
     // 4. Application related APIs
-    //    - ApplicationCrossAppAccessConnectionsApi (89%)
     //    - ApplicationFeaturesApi                  (86%)
     //    - ApplicationTokensApi                    (89%)
     // =====================================================================
@@ -1318,16 +1287,6 @@ class TargetedApiCoverageIT extends ITSupport {
     void testApplicationApiPagedElseBranches() {
         ApiClient client = getClient()
         String dummyAppId = "dummyAppId"
-
-        // --- ApplicationCrossAppAccessConnectionsApi ---
-        logger.debug("\nApplicationCrossAppAccessConnectionsApi paged-else:")
-        def crossAppApi = new ApplicationCrossAppAccessConnectionsApi(client)
-        exercisePagedElseBranch("getAllConnections") { crossAppApi.getAllCrossAppAccessConnectionsPaged(dummyAppId, null, null) }
-        exercisePagedElseBranch("getAllConnections+h") { crossAppApi.getAllCrossAppAccessConnectionsPaged(dummyAppId, null, null, Collections.<String, String>emptyMap()) }
-        // Re-call convenience wrappers
-        exercise("createConnection") { crossAppApi.createCrossAppAccessConnection(dummyAppId, new OrgCrossAppAccessConnection()) }
-        exercise("getAllConnections") { crossAppApi.getAllCrossAppAccessConnections(dummyAppId, null, null) }
-        exercise("getConnection") { crossAppApi.getCrossAppAccessConnection(dummyAppId, "dummyConn") }
 
         // --- ApplicationFeaturesApi ---
         logger.debug("\nApplicationFeaturesApi paged-else:")
@@ -1509,7 +1468,7 @@ class TargetedApiCoverageIT extends ITSupport {
         exercise("retryAgentPoolsUpdate") { agentApi.retryAgentPoolsUpdate(dummyPoolId, "dummyUpdate") }
         exercise("stopAgentPoolsUpdate") { agentApi.stopAgentPoolsUpdate(dummyPoolId, "dummyUpdate") }
         exercise("updateAgentPoolsUpdate") { agentApi.updateAgentPoolsUpdate(dummyPoolId, "dummyUpdate", new AgentPoolUpdate()) }
-        exercise("updateAgentPoolsUpdateSettings") { agentApi.updateAgentPoolsUpdateSettings(dummyPoolId, new AgentPoolUpdateSetting()) }
+        exercise("updateAgentPoolsUpdateSettings") { agentApi.updateAgentPoolsUpdateSettings(dummyPoolId, new AgentPoolUpdateSettingRequest()) }
 
         logger.debug("\n AgentPoolsApi paged-else coverage complete!")
     }

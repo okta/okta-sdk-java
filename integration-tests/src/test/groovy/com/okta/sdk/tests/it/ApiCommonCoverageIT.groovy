@@ -40,14 +40,13 @@ class ApiCommonCoverageIT extends ITSupport {
     private static final Logger logger = LoggerFactory.getLogger(ApiCommonCoverageIT)
 
 
-    // All 57 API classes from the JaCoCo coverage report
+    // 56 API classes from the JaCoCo coverage report
     private static final List<Class> API_CLASSES = [
         AgentPoolsApi,
         ApiServiceIntegrationsApi,
         ApiTokenApi,
         ApplicationApi,
         ApplicationConnectionsApi,
-        ApplicationCrossAppAccessConnectionsApi,
         ApplicationFeaturesApi,
         ApplicationGrantsApi,
         ApplicationGroupsApi,

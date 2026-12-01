@@ -78,7 +78,6 @@ class PagedIterationCoverageIT extends ITSupport {
     private ApplicationPoliciesApi applicationPoliciesApi
     private ApplicationConnectionsApi applicationConnectionsApi
     private ApplicationLogosApi applicationLogosApi
-    private ApplicationCrossAppAccessConnectionsApi applicationCrossAppAccessConnectionsApi
     private PolicyApi policyApi
     private AuthenticatorApi authenticatorApi
     private SessionApi sessionApi
@@ -140,7 +139,6 @@ class PagedIterationCoverageIT extends ITSupport {
         applicationPoliciesApi = new ApplicationPoliciesApi(client)
         applicationConnectionsApi = new ApplicationConnectionsApi(client)
         applicationLogosApi = new ApplicationLogosApi(client)
-        applicationCrossAppAccessConnectionsApi = new ApplicationCrossAppAccessConnectionsApi(client)
         policyApi = new PolicyApi(client)
         authenticatorApi = new AuthenticatorApi(client)
         sessionApi = new SessionApi(client)
@@ -646,15 +644,6 @@ class PagedIterationCoverageIT extends ITSupport {
                 count = iteratePaged(applicationSsoPublicKeysApi.listOAuth2ClientSecretsPaged(appId, headers), 3)
                 logger.debug("    listOAuth2ClientSecretsPaged(headers): {} items", count)
             } catch (Exception e) { logger.debug("    ApplicationSsoPublicKeysApi(secrets): {}", e.message?.take(80)) }
-
-            // ApplicationCrossAppAccessConnectionsApi paged
-            logger.debug("\n8. Testing ApplicationCrossAppAccessConnectionsApi paged...")
-            try {
-                count = iteratePaged(applicationCrossAppAccessConnectionsApi.getAllCrossAppAccessConnectionsPaged(appId, null, null), 3)
-                logger.debug("    getAllCrossAppAccessConnectionsPaged(): {} items", count)
-                count = iteratePaged(applicationCrossAppAccessConnectionsApi.getAllCrossAppAccessConnectionsPaged(appId, null, null, headers), 3)
-                logger.debug("    getAllCrossAppAccessConnectionsPaged(headers): {} items", count)
-            } catch (Exception e) { logger.debug("    ApplicationCrossAppAccessConnectionsApi: {}", e.message?.take(80)) }
 
             logger.debug("\n Application-level paged iteration tests completed!")
 
