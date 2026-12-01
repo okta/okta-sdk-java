@@ -282,7 +282,7 @@ public class ReadmeSnippets {
     private void listPolicies() throws ApiException {
         PolicyApi policyApi = new PolicyApi(client);
 
-        List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD.name(), LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
+        List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD, LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
     }
 
     private void getPolicy() throws ApiException {
