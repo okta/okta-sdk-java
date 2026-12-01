@@ -2,6 +2,8 @@
 
 This SDK uses semantic versioning and follows Okta's [library version policy](https://developer.okta.com/code/library-versions/). In short, we do not make breaking changes unless the major version changes!
 
+**Latest:** [Migrating from 25.x.x to 26.0.0](#migrating-from-25xx-to-2600) · [Migrating from 24.x.x to 25.0.0](#migrating-from-24xx-to-2500)
+
 ## Migrating from 8.x.x to 10.x.x
 
 In previous versions we use an Open API v2 specification for the management APIs, and an Okta custom client generator to generate the SDK components.
@@ -1627,6 +1629,260 @@ These SDK classes were previously moved to [okta-commons-java](https://github.co
 - com.okta.sdk.lang.UnknownClassException
 ```
 
+# Migrating from 25.x.x to 26.0.0
+
+Version 26.0.0 regenerates the SDK from the Okta Admin Management API OpenAPI spec **2026.44.0** (`management-minimal.yaml`). The spec it replaces is 5.1.0. Most code compiles unchanged: the regeneration keeps 25.x behaviour for the most common operations and carries forward every spec bug fix shipped in 25.x. A smaller set of APIs changed shape upstream; this guide covers each of them.
+
+### What's Changed
+
+| Aspect | v25.x | v26.0.0 |
+|--------|-------|---------|
+| OpenAPI spec | 5.1.0 | 2026.44.0 ([`management-minimal.yaml` @ 68eed9d](https://github.com/okta/okta-management-openapi-spec/blob/68eed9d2039a59b5c7cf045ba1993a6cac7e0ec5/dist/current/management-minimal.yaml)) |
+| Operations | 699 | 726 |
+| Schemas | 1,493 | 1,541 |
+| New API clients | - | 5 |
+| Removed API clients | - | 2 |
+
+### Quick Start Checklist
+
+- [ ] Update the SDK dependency to 26.0.0
+- [ ] Search for the APIs listed under [Breaking Changes](#-breaking-changes-in-2600) and update the call sites
+- [ ] If you call `listPolicies`, pass `PolicyType` instead of a `String`
+- [ ] If you use `ApplicationCrossAppAccessConnectionsApi`, `OktaPersonalSettingsApi` or `DirectoriesIntegrationApi.updateADGroupMembership`, remove those calls (no replacement in 26.0.0)
+- [ ] Recompile and run your tests
+
+### What did *not* change
+
+These operations changed upstream, but 26.0.0 keeps their 25.x signatures on purpose:
+
+| Operation | 25.x signature (unchanged) | Note |
+|-----------|---------------------------|------|
+| `UserApi.getUser` | returns `User` | Upstream returns a new `UserGetSingleton` type |
+| `DeviceApi.getDevice(id, expand)` | returns `Device` | `Device` now has `getProviders()` (`List<DeviceProvider>`), populated with `expand=providers` |
+| `UserResourcesApi.listUserGroups(id, after, limit)` and `listUserGroups(id)` | unchanged | |
+| `DeviceApi.listDevices(after, limit, search, expand, fields)` and `listDevices()` | unchanged | |
+| `UserCredApi.expirePasswordWithTempPassword` | returns `TempPassword` | |
+| `UserFactorVerifyResult.WAITING`, `DomainValidationStatus.FAILED_TO_VERIFY` | present | Both dropped upstream |
+| `IdentityProvider.getProtocol()` | returns `IdentityProviderProtocol` (`ProtocolSaml`, `ProtocolOidc`, … are subclasses) | |
+| `DeviceAssurance.getDevicePostureChecks()`, `LogAuthenticationContext.getRootSessionId()`, `LinksResend.getResend()` | present | |
+| `OAuth2ClientJsonSigningKey*` / `OAuth2ClientJsonWebKey{EC,Rsa}*` request and response models | unchanged | |
+
+---
+
+## 🚨 Breaking Changes in 26.0.0
+
+### 1. Policy API
+
+**Impact Level**: 🟡 Medium
+
+`PolicyApi.listPolicies` and `listPoliciesPaged` take the policy type as the `PolicyType` enum instead of a `String`.
+
+```java
+// Before (v25.x)
+List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD.name(), LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
+
+// After (v26.0.0)
+List<Policy> policies = policyApi.listPolicies(PolicyType.PASSWORD, LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null);
+```
+
+Related enum changes:
+
+| Enum | Change |
+|------|--------|
+| `PolicyType` | `DEVICE_SIGNAL_COLLECTION` was generated as a mangled constant in 25.x and is now a normal constant; adds `SESSION_VIOLATION_DETECTION`, `CLIENT_UPDATE`, `IDENTITY_CLAIM_SOURCING` |
+| `PolicyPlatformOperatingSystemType` | `OSX` removed, use `MACOS`; adds `CHROMEOS`, `LINUX` |
+| `PolicyRuleType` | adds `SESSION_VIOLATION_DETECTION`, `CLIENT_UPDATE`, `IDENTITY_CLAIM_SOURCING` |
+
+The platform condition on IdP discovery and device signal collection rules is now typed per policy:
+
+```java
+// Before (v25.x)
+PlatformPolicyRuleCondition platform = idpDiscoveryCondition.getPlatform();
+
+// After (v26.0.0)
+IdpDiscoveryPlatformPolicyRuleCondition platform = idpDiscoveryCondition.getPlatform();
+DeviceSignalCollectionPlatformPolicyRuleCondition dscPlatform = deviceSignalCollectionConditions.getPlatform();
+```
+
+---
+
+### 2. Email Server API
+
+**Impact Level**: 🔴 High (if you use custom SMTP servers)
+
+Email servers are now polymorphic on `authType` (`BASIC_SMTP_AUTH`, `OAUTH2_CLIENT_CREDENTIALS`, `OAUTH2_JWT_BEARER_GRANT`). The old flat request and response types are gone.
+
+| Method | v25.x | v26.0.0 |
+|--------|-------|---------|
+| `createEmailServer` | `EmailServerResponse createEmailServer(EmailServerPost)` | `BaseEmailServer createEmailServer(BaseEmailServerCreate)` |
+| `getEmailServer` | returns `EmailServerResponse` | returns `BaseEmailServer` |
+| `listEmailServers` | returns `List<EmailServerResponse>` | returns `EmailServerListResponse` (`getEmailServers()`) |
+| `updateEmailServer` | `updateEmailServer(String, EmailServerRequest)` | `updateEmailServer(String, BaseEmailServer)` |
+| `listEmailServersPaged` | present | removed (the endpoint isn't paginated) |
+
+```java
+// Before (v25.x)
+EmailServerPost server = new EmailServerPost()
+    .alias("CustomServer").host("smtp.example.com").port(587)
+    .username("user").password("secret").enabled(true);
+EmailServerResponse created = emailServerApi.createEmailServer(server);
+for (EmailServerResponse s : emailServerApi.listEmailServers()) { ... }
+
+// After (v26.0.0)
+BASICSMTPAUTHCREATE server = new BASICSMTPAUTHCREATE().password("secret");
+server.alias("CustomServer").host("smtp.example.com").port(587)
+    .username("user").enabled(true).authType(SmtpAuthType.BASIC_SMTP_AUTH);
+BaseEmailServer created = emailServerApi.createEmailServer(server);
+for (BaseEmailServer s : emailServerApi.listEmailServers().getEmailServers()) { ... }
+```
+
+---
+
+### 3. Attack Protection API
+
+**Impact Level**: 🟡 Medium
+
+The two settings getters return the settings object directly instead of a single-element list. The `*Paged` variants are removed.
+
+```java
+// Before (v25.x)
+UserLockoutSettings lockout = attackProtectionApi.getUserLockoutSettings().get(0);
+AttackProtectionAuthenticatorSettings auth = attackProtectionApi.getAuthenticatorSettings().get(0);
+
+// After (v26.0.0)
+UserLockoutSettings lockout = attackProtectionApi.getUserLockoutSettings();
+AttackProtectionAuthenticatorSettings auth = attackProtectionApi.getAuthenticatorSettings();
+```
+
+---
+
+### 4. Agent Pools API
+
+**Impact Level**: 🟡 Medium
+
+`AgentPoolUpdateSetting` is split into `AgentPoolUpdateSettingRequest` (body) and `AgentPoolUpdateSettingResponse` (result). `agentType` is now required on update; as before, `poolId` is read-only and comes from the path.
+
+```java
+// Before (v25.x)
+AgentPoolUpdateSetting current = agentPoolsApi.getAgentPoolsUpdateSettings(poolId);
+AgentPoolUpdateSetting updated = agentPoolsApi.updateAgentPoolsUpdateSettings(poolId,
+    new AgentPoolUpdateSetting().releaseChannel(ReleaseChannel.GA));
+
+// After (v26.0.0)
+AgentPoolUpdateSettingResponse current = agentPoolsApi.getAgentPoolsUpdateSettings(poolId);
+AgentPoolUpdateSettingResponse updated = agentPoolsApi.updateAgentPoolsUpdateSettings(poolId,
+    new AgentPoolUpdateSettingRequest()
+        .agentType(current.getAgentType())
+        .releaseChannel(ReleaseChannel.GA));
+```
+
+To write back settings you read, copy the fields from the response into a request (see `toRequest` in `integration-tests/.../AgentPoolsIT.groovy`).
+
+---
+
+### 5. Role Assignment (client) API
+
+**Impact Level**: 🟢 Low
+
+`assignRoleToClient` and `retrieveClientRole` return `ListRolesForClient200ResponseInner`. This is the same type `listRolesForClient` already returned for each list element, and it has the same getters as the removed `AssignRoleToClient200Response` (`getId`, `getType`, `getStatus`, `getAssignmentType`, `getLabel`, `getRole`, `getResourceSet`, …). Only the type name changes.
+
+```java
+// Before (v25.x)
+AssignRoleToClient200Response role = roleAssignmentClientApi.assignRoleToClient(clientId, request);
+
+// After (v26.0.0)
+ListRolesForClient200ResponseInner role = roleAssignmentClientApi.assignRoleToClient(clientId, request);
+RoleType type = role.getType(); // same getters as before
+```
+
+---
+
+### 6. Removed APIs
+
+**Impact Level**: 🔴 High (only if you use them)
+
+These were removed from the Okta Management API spec and have no replacement in 26.0.0:
+
+| Removed | Notes |
+|---------|-------|
+| `ApplicationCrossAppAccessConnectionsApi` (create/get/getAll/update/delete Cross App Access connections) | Removed upstream |
+| `OktaPersonalSettingsApi` (export block lists, admin settings) | Removed upstream |
+| `DirectoriesIntegrationApi.updateADGroupMembership` | Use `DirectoriesIntegrationApi.updateGroupMembership` |
+| AI Agent models (`AIAgent*`, `CreateAIAgentRequest`, `PatchAIAgent*`, `UpdateAIAgentRequest`) | Unreferenced by any operation in 25.x |
+| Managed connection models (`ManagedConnection*`, `PotentialConnection*`, `IdentityAssertion*Connection*`, `STS*Connection*`) | |
+| Agent JWK models (`AgentJsonSigningKey*`, `AgentJsonWebKey*`) | |
+| `ProtocolType`, `ConnectionType`, `CapabilityType`, `ScopeCondition`, `ByDateTimeExpiry`, `ByDurationExpiry`, `InlineObject*` | |
+
+---
+
+### 7. Other model changes
+
+**Impact Level**: 🟢 Low
+
+| Model | Change |
+|-------|--------|
+| `NetworkZoneType` | `UNKNOWN` constant removed |
+| `ActionProvider`, `AvailableActionProvider` | `url` removed |
+| `GracePeriodExpiry` | `value` removed (see the new `GracePeriodRequiredSoon` / `BySkipCountAuthenticatorGracePeriod`) |
+| `AuthenticatorMethodWebAuthnAllOfSettings` | `userVerification` is `UserVerificationEnumEnrollment` (was `UserVerificationEnum`) |
+| `RoleGovernanceResources` | `_links` is `RoleGovernanceResourcesLinks` |
+| `SubmissionRequest`, `SubmissionResponse` | `actions` removed; `globalTokenRevocation` is `GlobalTokenRevocation` |
+| `UserRequestSchema`, `UsersUpdateRequestSchema` | `profile` is `IdentitySourceUserProfileForUpsertRequired` |
+| `WorkflowsValidationDetailProvider` | `result` removed; `flowName`, `message`, `code`, `link` required |
+
+For the complete list, build with `mvn -pl api install -Pci` and open `api/target/japicmp/japicmp.html`, which compares against 25.0.6.
+
+---
+
+## New Features in v26.0.0
+
+### New API Clients
+
+| API Client | Purpose |
+|------------|---------|
+| `BotProtectionApi` | Get and update the org's bot protection configuration |
+| `CustomTelephonyProviderApi` | Manage custom telephony provider credentials (create, activate, set primary, send test) |
+| `OktaManagedUserAccountApi` | Manage Okta-managed user accounts |
+| `DisasterRecoveryApi` | Disaster recovery status, failover and failback |
+| `ApplicationInterclientTrustMappingsApi` | Manage interclient trust mappings between apps |
+
+New operations on existing clients include Identity Source groups and group memberships (`IdentitySourceApi`), device OS accounts (`DeviceApi.listDeviceOSAccounts(deviceId, expand)` / `getDeviceOSAccount`), and group membership updates and group attribute queries (`DirectoriesIntegrationApi`).
+
+### Code Examples
+
+**Bot protection:**
+
+```java
+BotProtectionApi botProtectionApi = new BotProtectionApi(client);
+BotProtectionConfiguration config = botProtectionApi.getBotProtectionConfiguration();
+System.out.println("Bot protection mode: " + config.getMode());
+```
+
+**Okta-managed user accounts:**
+
+```java
+OktaManagedUserAccountApi accountApi = new OktaManagedUserAccountApi(client);
+List<OktaManagedUserAccountResponse> accounts = accountApi.listOktaManagedUserAccounts(20, null, null);
+```
+
+---
+
+## FAQ
+
+### Q: Why is this a major release?
+
+A: The regenerated spec removes and reshapes a small number of APIs (above). 26.0.0 keeps 25.x signatures wherever upstream changed them only in ways the SDK can absorb, such as `getUser`, `getDevice`, `listUserGroups` and `listDevices`.
+
+### Q: My code doesn't use any of the APIs above. Do I need to change anything?
+
+A: No. Update the version and recompile.
+
+### Q: How do I see every binary-incompatible change?
+
+A: Run `mvn -pl api install -Pci` and open `api/target/japicmp/japicmp.html`.
+
+---
+
 # Migrating from 24.x.x to 25.0.0
 
 Version 25.0.0 of this SDK introduces significant breaking changes based on the updated Okta Admin Management API (OpenAPI spec v5.1.0). This is a major release with extensive schema changes that require careful review.
@@ -1925,7 +2181,7 @@ The SDK now includes custom Jackson deserializers to handle polymorphic API resp
 
 ### `PaginationUtil.getAfter()` is Deprecated
 
-The `PaginationUtil.getAfter()` method is deprecated and will be removed in v26.0.0. Use `PagedIterable` instead.
+The `PaginationUtil.getAfter()` method is deprecated and will be removed in a future major release (it was originally scheduled for v26.0.0). Use `PagedIterable` instead.
 
 | Feature | Old (PaginationUtil) | New (PagedIterable) |
 |---------|---------------------|---------------------|
@@ -1936,7 +2192,7 @@ The `PaginationUtil.getAfter()` method is deprecated and will be removed in v26.
 _Before (v24.x) - DEPRECATED:_
 
 ```java
-// DEPRECATED - Will be removed in v26.0.0
+// DEPRECATED - will be removed in a future major release
 UserApi userApi = new UserApi(client);
 List<User> allUsers = new ArrayList<>();
 String after = null;
