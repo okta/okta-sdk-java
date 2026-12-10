@@ -1707,7 +1707,11 @@ protected List<ServerConfiguration> servers = new ArrayList<ServerConfiguration>
                 // Retry the request once with refreshed token/nonce
                 return httpClient.execute(request, context);
             }
-            // Re-throw other exceptions
+            // Re-throw other exceptions. RuntimeExceptions must propagate unchanged: the DPoP handshake
+            // relies on DPoPHandshakeException reaching the token retriever to continue the handshake.
+            if (e instanceof RuntimeException) {
+                throw (RuntimeException) e;
+            }
             if (e instanceof IOException) {
                 throw (IOException) e;
             }
