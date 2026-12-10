@@ -15,8 +15,18 @@
  */
 package com.okta.sdk.impl.resource
 
+import com.okta.sdk.resource.api.UserApi
+import com.okta.sdk.resource.model.AuthenticationProvider
+import com.okta.sdk.resource.model.AuthenticationProviderType
+import com.okta.sdk.resource.model.AuthenticationProviderTypeWritable
+import com.okta.sdk.resource.model.CreateUserRequest
+import org.mockito.ArgumentCaptor
 import org.testng.annotations.Test
 
+import static org.mockito.ArgumentMatchers.any
+import static org.mockito.ArgumentMatchers.eq
+import static org.mockito.Mockito.mock
+import static org.mockito.Mockito.verify
 import static org.testng.Assert.assertEquals
 
 /**
@@ -35,5 +45,41 @@ class DefaultUserBuilderTest {
         assertEquals(10, (int) userBuilder.passwordHashProperties.workFactor)
         assertEquals(userBuilder.passwordHashProperties.value, "hSCvnwM9s4wIX9JeLapehKK5YdLxKcm")
         assertEquals(userBuilder.passwordHashProperties.algorithm, "BCRYPT")
+    }
+
+    @Test
+    void testProviderTypeAndNameAreSentOnCreate() {
+        UserApi userApi = mock(UserApi)
+
+        userBuilder
+            .setEmail("joe@example.com")
+            .setLogin("joe@example.com")
+            .setProvider(new AuthenticationProvider().type(AuthenticationProviderType.FEDERATION))
+            .buildAndCreate(userApi)
+
+        def captor = ArgumentCaptor.forClass(CreateUserRequest)
+        verify(userApi).createUser(captor.capture(), any(), eq(true), any())
+
+        def provider = captor.value.credentials.provider
+        assertEquals(provider.type, AuthenticationProviderTypeWritable.FEDERATION)
+        assertEquals(provider.name, "FEDERATION")
+    }
+
+    @Test
+    void testExplicitProviderNameIsSentOnCreate() {
+        UserApi userApi = mock(UserApi)
+
+        userBuilder
+            .setEmail("joe@example.com")
+            .setLogin("joe@example.com")
+            .setProvider(AuthenticationProviderType.SOCIAL, "GOOGLE")
+            .buildAndCreate(userApi)
+
+        def captor = ArgumentCaptor.forClass(CreateUserRequest)
+        verify(userApi).createUser(captor.capture(), any(), eq(true), any())
+
+        def provider = captor.value.credentials.provider
+        assertEquals(provider.type, AuthenticationProviderTypeWritable.SOCIAL)
+        assertEquals(provider.name, "GOOGLE")
     }
 }
