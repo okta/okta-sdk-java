@@ -19,6 +19,7 @@ import com.okta.commons.lang.Classes;
 import com.okta.sdk.resource.client.ApiException;
 import com.okta.sdk.resource.api.UserApi;
 import com.okta.sdk.resource.model.AuthenticationProvider;
+import com.okta.sdk.resource.model.AuthenticationProviderType;
 import com.okta.sdk.resource.model.User;
 import com.okta.sdk.resource.model.UserNextLogin;
 
@@ -105,6 +106,16 @@ public interface UserBuilder {
     UserBuilder setActive(Boolean active);
 
     UserBuilder setProvider(AuthenticationProvider provider);
+
+    /**
+     * Sets the authentication provider with an explicit name. Okta ignores {@code credentials.provider}
+     * when the name is missing, so use this when the provider name differs from the type value.
+     *
+     * @param type the authentication provider type
+     * @param name the authentication provider name (for example {@code FEDERATION})
+     * @return this builder
+     */
+    UserBuilder setProvider(AuthenticationProviderType type, String name);
 
     UserBuilder setType(String userTypeId);
 
