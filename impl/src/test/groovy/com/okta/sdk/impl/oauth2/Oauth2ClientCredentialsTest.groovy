@@ -94,4 +94,29 @@ class Oauth2ClientCredentialsTest {
         assertTrue(exception.message.contains("ApiKeyAuth cannot replace authentication oauth2"))
     }
 
+
+    @Test
+    void testFailedRefreshIsSurfacedAndRetriedOnNextCall() {
+        def accessTokenRetrieverService = mock(AccessTokenRetrieverServiceImpl)
+        def failure = new OAuth2TokenRetrieverException("refresh failed", new IOException("boom"))
+        when(accessTokenRetrieverService.getOAuth2AccessToken()).thenThrow(failure)
+
+        def credentials = new OAuth2ClientCredentials(accessTokenRetrieverService)
+        credentials.setAccessToken(null)
+
+        // the real cause must reach the caller instead of an unauthenticated request
+        def thrown = expectThrows(OAuth2TokenRetrieverException.class) {
+            credentials.applyToParams(new ArrayList<>(), new HashMap<>(), new HashMap<>())
+        }
+        assertSame(thrown, failure)
+
+        // state is left clean, so the next call attempts another refresh
+        OAuth2AccessToken token = new OAuth2AccessToken()
+        token.setAccessToken("accessToken")
+        token.setExpiresIn(3600)
+        doReturn(token).when(accessTokenRetrieverService).getOAuth2AccessToken()
+        credentials.applyToParams(new ArrayList<>(), new HashMap<>(), new HashMap<>())
+        assertEquals(credentials.getCredentials().accessToken, "accessToken")
+    }
+
 }
