@@ -25,7 +25,9 @@ enum DPopHandshakeState {
     
     //valid states
     FIRST_INVALID_DPOP_PROOF(true, "Received invalid_dpop_proof, will provide DPoP header"),
-    FIRST_USE_DPOP_NONCE(true, "Received use_dpop_nonce, will provide nonce");
+    FIRST_USE_DPOP_NONCE(true, "Received use_dpop_nonce, will provide nonce"),
+    //RFC 9449 section 8: the server may supply a new nonce at any time and expects the client to retry with it
+    ROTATED_USE_DPOP_NONCE(true, "Received use_dpop_nonce with a new nonce, will retry with it");
 
     final boolean continueHandshake;
     final String message;

@@ -68,10 +68,12 @@ public class OAuth2ClientCredentials extends OAuth implements ClientCredentials<
                 
                 try {
                     refreshOAuth2AccessToken();
-                } catch (Exception e) {
+                } catch (RuntimeException e) {
+                    // Sending the request without an access token would only fail with a misleading
+                    // "E0000005 Invalid session", so surface the real cause instead.
+                    // The token state is cleared above, so the next API call triggers another refresh attempt.
                     log.error("Failed to refresh OAuth2 access token. Will retry on next API call.", e);
-                    // Don't rethrow - let the API call proceed and fail with 401/403
-                    // The next API call will trigger another refresh attempt
+                    throw e;
                 }
             }
         }
