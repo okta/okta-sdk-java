@@ -15,30 +15,27 @@
  */
 package com.okta.sdk.resource.client;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.okta.sdk.cache.Cache;
 import com.okta.sdk.cache.CacheManager;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
-import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.HttpHost;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.protocol.HttpContext;
 import org.apache.hc.core5.io.CloseMode;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.HashMap;
 
 import static org.testng.Assert.assertSame;
-import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
 /**
  * The DPoP handshake works by throwing a RuntimeException (DPoPHandshakeException) from the HTTP client's
- * interceptor chain up to the token retriever. {@code ApiClient} must not wrap it in an IOException.
+ * interceptor chain up to the token retriever. {@code ApiClient} must let it through unchanged.
  */
 public class ApiClientExceptionPropagationTest {
 
@@ -89,33 +86,32 @@ public class ApiClientExceptionPropagationTest {
         }
     }
 
-    private static Throwable executeAndGetFailure(Exception toThrow) throws Exception {
+    private static void invoke(Exception toThrow) throws ApiException {
         ApiClient apiClient = new ApiClient(new FailingHttpClient(toThrow), NOOP_CACHE_MANAGER);
-        Method method = ApiClient.class.getDeclaredMethod(
-            "executeWithDPoPRetry", ClassicHttpRequest.class, HttpClientContext.class);
-        method.setAccessible(true);
-        try {
-            CloseableHttpResponse response = (CloseableHttpResponse) method.invoke(
-                apiClient, new HttpGet("http://localhost/test"), HttpClientContext.create());
-            EntityUtils.consumeQuietly(response.getEntity());
-            fail("expected an exception");
-            return null;
-        } catch (InvocationTargetException e) {
-            return e.getCause();
-        }
+        apiClient.invokeAPI("/test", "POST", new ArrayList<>(), new ArrayList<>(), null, null,
+            new HashMap<>(), new HashMap<>(), new HashMap<>(), "application/json", "application/json",
+            new String[0], new TypeReference<String>() { });
     }
 
     @Test
     public void runtimeExceptionPropagatesUnchanged() throws Exception {
         RuntimeException handshake = new IllegalStateException("simulated DPoPHandshakeException");
-        assertSame(executeAndGetFailure(handshake), handshake);
+        try {
+            invoke(handshake);
+            fail("expected an exception");
+        } catch (RuntimeException e) {
+            assertSame(e, handshake);
+        }
     }
 
     @Test
-    public void ioExceptionPropagatesUnchanged() throws Exception {
+    public void ioExceptionIsWrappedInApiException() throws Exception {
         IOException io = new IOException("boom");
-        Throwable thrown = executeAndGetFailure(io);
-        assertSame(thrown, io);
-        assertTrue(thrown instanceof IOException);
+        try {
+            invoke(io);
+            fail("expected an exception");
+        } catch (ApiException e) {
+            assertSame(e.getCause(), io);
+        }
     }
 }
