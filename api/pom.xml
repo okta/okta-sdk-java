@@ -206,8 +206,8 @@
                                 <artifactItem>
                                     <groupId>org.yaml</groupId>
                                     <artifactId>snakeyaml</artifactId>
-                                    <version>2.0</version>
-                                    <destFileName>snakeyaml-2.0.jar</destFileName>
+                                    <version>${snakeyaml.version}</version>
+                                    <destFileName>snakeyaml-${snakeyaml.version}.jar</destFileName>
                                 </artifactItem>
                             </artifactItems>
                             <outputDirectory>${project.build.directory}/fixspec-lib</outputDirectory>
@@ -233,7 +233,7 @@
                             <executable>java</executable>
                             <arguments>
                                 <argument>-cp</argument>
-                                <argument>${project.build.directory}/fixspec-lib/snakeyaml-2.0.jar</argument>
+                                <argument>${project.build.directory}/fixspec-lib/snakeyaml-${snakeyaml.version}.jar</argument>
                                 <argument>${okta.sdk.scripts.dir}/FixSpec.java</argument>
                                 <argument>--input</argument>
                                 <argument>${okta.sdk.spec.source}</argument>
@@ -281,11 +281,11 @@
                             </exclusion>
                         </exclusions>
                     </dependency>
-                    <!-- Override SnakeYAML to use 1.x which has configurable codepoint limit -->
+                    <!-- Use the project-managed SnakeYAML version (snakeyaml.version in the root pom) -->
                     <dependency>
                         <groupId>org.yaml</groupId>
                         <artifactId>snakeyaml</artifactId>
-                        <version>2.0</version>
+                        <version>${snakeyaml.version}</version>
                     </dependency>
                 </dependencies>
                 <executions>
