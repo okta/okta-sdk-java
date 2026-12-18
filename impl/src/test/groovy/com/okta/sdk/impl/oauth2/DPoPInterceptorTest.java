@@ -262,7 +262,8 @@ public class DPoPInterceptorTest {
         errorJson.put("error", "use_dpop_nonce");
         StringEntity entity = new StringEntity(errorJson.toString());
         mockResponse.setEntity(entity);
-        mockResponse.addHeader(new BasicHeader("dpop-nonce", "new-nonce"));
+        // the server rejected the very nonce we sent, so retrying cannot help
+        mockResponse.addHeader(new BasicHeader("dpop-nonce", "existing-nonce"));
         when(mockExecChain.proceed(any(), any())).thenReturn(mockResponse);
 
         try {
@@ -375,5 +376,60 @@ public class DPoPInterceptorTest {
     }
 
 
+
+    @Test
+    public void testNonceRotatedByServerIsAcceptedAndHandshakeContinues() throws Exception {
+        initializeJwkAndNonce("existing-nonce");
+
+        ClassicHttpResponse mockResponse = new BasicClassicHttpResponse(400);
+        ObjectNode errorJson = objectMapper.createObjectNode();
+        errorJson.put("error", "use_dpop_nonce");
+        mockResponse.setEntity(new StringEntity(errorJson.toString()));
+        mockResponse.addHeader(new BasicHeader("dpop-nonce", "rotated-nonce"));
+        when(mockExecChain.proceed(any(), any())).thenReturn(mockResponse);
+
+        try {
+            interceptor.execute(mockRequest, null, mockExecChain);
+            fail("Expected DPoPHandshakeException");
+        } catch (DPoPHandshakeException e) {
+            assertTrue(e.continueHandshake, "a rotated nonce must let the caller retry");
+        }
+
+        Field nonceField = DPoPInterceptor.class.getDeclaredField("nonce");
+        nonceField.setAccessible(true);
+        assertEquals(nonceField.get(interceptor), "rotated-nonce");
+    }
+
+    @Test
+    public void testNonceFromSuccessfulTokenResponseIsStored() throws Exception {
+        initializeJwkAndNonce("existing-nonce");
+
+        ClassicHttpResponse mockResponse = new BasicClassicHttpResponse(200);
+        mockResponse.addHeader(new BasicHeader("dpop-nonce", "fresh-nonce"));
+        when(mockExecChain.proceed(any(), any())).thenReturn(mockResponse);
+
+        interceptor.execute(mockRequest, null, mockExecChain);
+
+        Field nonceField = DPoPInterceptor.class.getDeclaredField("nonce");
+        nonceField.setAccessible(true);
+        assertEquals(nonceField.get(interceptor), "fresh-nonce");
+    }
+
+    @Test
+    public void testExpiredNonceDoesNotFailRegularApiRequest() throws Exception {
+        initializeJwkAndExpiredNonce();
+
+        when(mockRequest.getRequestUri()).thenReturn("/api/v1/users");
+        when(mockRequest.getUri()).thenReturn(new URI("/api/v1/users"));
+        when(mockRequest.getFirstHeader("Authorization"))
+            .thenReturn(new BasicHeader("Authorization", "Bearer test-token"));
+
+        ClassicHttpResponse mockResponse = new BasicClassicHttpResponse(200);
+        when(mockExecChain.proceed(any(), any())).thenReturn(mockResponse);
+
+        // the nonce is only used in token requests, so API requests must go through
+        assertEquals(interceptor.execute(mockRequest, null, mockExecChain).getCode(), 200);
+        verify(mockRequest).addHeader(eq("DPoP"), anyString());
+    }
 
 }
