@@ -434,7 +434,7 @@ class AdditionalHeadersCoverageIT extends ITSupport {
 
         try {
             // List policies with headers (8 params: type, status, q, expand, sortBy, limit, resourceId, after)
-            def policies = policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null, null, headers)
+            def policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null, headers)
             assertThat policies, not(empty())
             logger.debug("    listPolicies(OKTA_SIGN_ON, headers)")
 
@@ -461,7 +461,7 @@ class AdditionalHeadersCoverageIT extends ITSupport {
 
             // Also test ACCESS_POLICY type
             try {
-                def accessPolicies = policyApi.listPolicies("ACCESS_POLICY", null, null, null, null, null, null, null, headers)
+                def accessPolicies = policyApi.listPolicies(PolicyType.ACCESS_POLICY, null, null, null, null, null, null, null, headers)
                 logger.debug("    listPolicies(ACCESS_POLICY, headers)")
             } catch (Exception e) {
                 logger.debug("    listPolicies(ACCESS_POLICY): {}", e.message?.take(60))

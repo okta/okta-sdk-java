@@ -61,7 +61,7 @@ import com.okta.sdk.impl.util.DefaultBaseUrlResolver;
 
 import com.okta.sdk.impl.retry.OktaHttpRequestRetryStrategy;
 import com.okta.sdk.resource.client.auth.Authentication;
-import com.okta.sdk.resource.model.AssignRoleToClient200Response;
+import com.okta.sdk.resource.model.ListRolesForClient200ResponseInner;
 import com.okta.sdk.resource.model.AssignRoleToGroup200Response;
 import com.okta.sdk.resource.model.AssignRoleToUser201Response;
 import com.okta.sdk.resource.model.GroupOwner;
@@ -502,7 +502,7 @@ public class DefaultClientBuilder implements ClientBuilder {
         
         // Role assignment response types
         mapper.addMixIn(ListGroupAssignedRoles200ResponseInner.class, IgnoreTypeInfoMixIn.class);
-        mapper.addMixIn(AssignRoleToClient200Response.class, IgnoreTypeInfoMixIn.class);
+        mapper.addMixIn(ListRolesForClient200ResponseInner.class, IgnoreTypeInfoMixIn.class);
         mapper.addMixIn(AssignRoleToGroup200Response.class, IgnoreTypeInfoMixIn.class);
         mapper.addMixIn(AssignRoleToUser201Response.class, IgnoreTypeInfoMixIn.class);
         
@@ -511,7 +511,7 @@ public class DefaultClientBuilder implements ClientBuilder {
         
         // Add custom deserializers for polymorphic response types
         module.addDeserializer(ListGroupAssignedRoles200ResponseInner.class, new RoleAssignmentDeserializer());
-        module.addDeserializer(AssignRoleToClient200Response.class, new AssignRoleToClientResponseDeserializer());
+        module.addDeserializer(ListRolesForClient200ResponseInner.class, new AssignRoleToClientResponseDeserializer());
         module.addDeserializer(AssignRoleToGroup200Response.class, new AssignRoleToGroupResponseDeserializer());
         module.addDeserializer(AssignRoleToUser201Response.class, new AssignRoleToUserResponseDeserializer());
         module.addDeserializer(ListJwk200ResponseInner.class, new JwkResponseDeserializer());

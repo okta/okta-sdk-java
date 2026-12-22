@@ -322,7 +322,7 @@ class PoliciesIT extends ITSupport {
         registerForCleanup(policy)
 
         List<Policy> policies =
-            policyApi.listPolicies(PolicyType.OKTA_SIGN_ON.name(), LifecycleStatus.INACTIVE.name(), null, null, null, null, null, null)
+            policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, LifecycleStatus.INACTIVE.name(), null, null, null, null, null, null)
 
         assertThat(policies, notNullValue())
         // Filter to find our policy if list is not empty
@@ -332,7 +332,7 @@ class PoliciesIT extends ITSupport {
                 .forEach { assertRulesNotExpanded(it) }
         }
 
-        policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON.name(), LifecycleStatus.ACTIVE.name(), "rules", null, null, null, null, null)
+        policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, LifecycleStatus.ACTIVE.name(), "rules", null, null, null, null, null)
 
         assertThat(policies, notNullValue())
         // Only assert on expanded rules if there are active policies
@@ -449,7 +449,7 @@ class PoliciesIT extends ITSupport {
         Policy policy;
 
         // List all OKTA_SIGN_ON policies
-        List<Policy> policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON.name(), null, null, null, null, null, null, null)
+        List<Policy> policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null)
 
         assertThat(policies, notNullValue())
         assertThat(policies, not(empty()))
@@ -1414,7 +1414,7 @@ class PoliciesIT extends ITSupport {
 
             // We need a target policy to map to. Use a global sign-on policy or find an existing one.
             // List policies to find a suitable target
-            List<Policy> policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON.name(), LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null)
+            List<Policy> policies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, LifecycleStatus.ACTIVE.name(), null, null, null, null, null, null)
             assertThat(policies, notNullValue())
             assertThat(policies.size(), greaterThanOrEqualTo(1))
 
@@ -1462,14 +1462,14 @@ class PoliciesIT extends ITSupport {
         def headers = Collections.<String, String>emptyMap()
         try {
             // Paged - listPolicies
-            def policies = policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null)
+            def policies = policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null)
             int count = 0
             for (def p : policies) { count++; if (count >= 2) break }
-            def policiesH = policyApi.listPoliciesPaged("OKTA_SIGN_ON", null, null, null, null, null, null, headers)
+            def policiesH = policyApi.listPoliciesPaged(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, headers)
             for (def p : policiesH) { break }
 
             // Get first policy for sub-resource paged calls
-            def allPolicies = policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null)
+            def allPolicies = policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null)
             if (allPolicies && allPolicies.size() > 0) {
                 def policyId = allPolicies[0].getId()
 
@@ -1495,7 +1495,7 @@ class PoliciesIT extends ITSupport {
             }
 
             // Non-paged with headers
-            policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null, headers)
+            policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, headers)
         } catch (Exception e) {
             // Expected
         }

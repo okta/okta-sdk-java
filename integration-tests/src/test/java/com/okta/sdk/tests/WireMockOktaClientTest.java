@@ -180,7 +180,7 @@ public class WireMockOktaClientTest {
             ));
 
         // Call the SDK to get the user
-        User user = userApi.getUser(userId, null, null);
+        User user = userApi.getUser(userId, null);
 
         // Verify the response
         assertNotNull(user);
@@ -238,7 +238,7 @@ public class WireMockOktaClientTest {
             ));
 
         // Call the SDK to list users
-        List<User> users = userApi.listUsers(null, null, null, null, null, null, null, null, null, null);
+        List<User> users = userApi.listUsers(null, null, null, null, null, null, null, null, null);
 
         // Verify the response
         assertNotNull(users);
