@@ -1,3 +1,10 @@
+# Unreleased
+
+## 🐛 Bug Fixes
+
+- **#1721**: Fixed DPoP handshake regression and nonce handling (rotated nonces are now accepted, and a missing response body on a 400 no longer masks the handshake error)
+- ⚠️ **Behavior change**: OAuth2 access token refresh failures now propagate to the caller as unchecked exceptions (e.g. `OAuth2HttpException`, `OAuth2TokenRetrieverException`) instead of being swallowed, which previously surfaced as a misleading `E0000005 Invalid session` `ApiException` on the following request.
+
 # Release v25.0.1 - Bug Fixes and Cache Improvements
 
 ## 🐛 Bug Fixes

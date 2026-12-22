@@ -32,6 +32,7 @@ import org.apache.hc.client5.http.classic.ExecChainHandler;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpRequest;
 import org.slf4j.Logger;
@@ -104,7 +105,11 @@ public class DPoPInterceptor implements ExecChainHandler {
                 }
             }
             if (response.getCode() == 400) {
-                JsonNode errorBody = OBJECT_MAPPER.readTree(response.getEntity().getContent());
+                // a 400 without a body must not mask the handshake outcome with an NPE
+                HttpEntity entity = response.getEntity();
+                JsonNode errorBody = entity != null
+                    ? OBJECT_MAPPER.readTree(entity.getContent())
+                    : OBJECT_MAPPER.createObjectNode();
                 Header nonceHeader = response.getFirstHeader("dpop-nonce");
                 DPopHandshakeState handshakeState = handleHandshakeResponse(errorBody.get("error"), nonceHeader);
                 throw new DPoPHandshakeException(handshakeState, OBJECT_MAPPER.writeValueAsString(errorBody));

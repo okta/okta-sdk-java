@@ -318,6 +318,20 @@ public class DPoPInterceptorTest {
     }
 
     @Test
+    public void testBadRequestWithoutBodyThrowsHandshakeException() throws Exception {
+        // no entity set: must surface as a DPoPHandshakeException, not an NPE
+        ClassicHttpResponse mockResponse = new BasicClassicHttpResponse(400);
+        when(mockExecChain.proceed(any(), any())).thenReturn(mockResponse);
+
+        try {
+            interceptor.execute(mockRequest, null, mockExecChain);
+            fail("Expected DPoPHandshakeException");
+        } catch (DPoPHandshakeException e) {
+            assertNotNull(e);
+        }
+    }
+
+    @Test
     public void testNonTextualErrorField() throws Exception {
         ClassicHttpResponse mockResponse = new BasicClassicHttpResponse(400);
         ObjectNode errorJson = objectMapper.createObjectNode();
