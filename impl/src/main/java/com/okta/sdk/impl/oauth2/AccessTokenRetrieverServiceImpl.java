@@ -67,6 +67,10 @@ public class AccessTokenRetrieverServiceImpl implements AccessTokenRetrieverServ
 
     static final String TOKEN_URI  = "/oauth2/v1/token";
 
+    //a normal handshake takes 2 continuations (invalid_dpop_proof, use_dpop_nonce); the rest allows for nonce
+    //rotation while bounding the number of token requests if a server keeps asking for a new nonce
+    static final int MAX_DPOP_HANDSHAKE_RETRIES = 5;
+
     private static final KeyPair DUMMY_KEY_PAIR = Jwts.SIG.RS256.keyPair().build();
 
     /**
@@ -122,6 +126,10 @@ public class AccessTokenRetrieverServiceImpl implements AccessTokenRetrieverServ
      */
     @Override
     public OAuth2AccessToken getOAuth2AccessToken() throws IOException, InvalidKeyException, OAuth2TokenRetrieverException {
+        return getOAuth2AccessToken(0);
+    }
+
+    private OAuth2AccessToken getOAuth2AccessToken(int handshakeRetries) throws IOException, InvalidKeyException, OAuth2TokenRetrieverException {
         log.debug("Attempting to get OAuth2 access token for client id {} from {}",
             tokenClientConfiguration.getClientId(), tokenClientConfiguration.getBaseUrl() + TOKEN_URI);
 
@@ -158,7 +166,11 @@ public class AccessTokenRetrieverServiceImpl implements AccessTokenRetrieverServ
             return oAuth2AccessToken;
         } catch (DPoPHandshakeException e) {
             if (e.continueHandshake) {
-                return getOAuth2AccessToken();
+                if (handshakeRetries >= MAX_DPOP_HANDSHAKE_RETRIES) {
+                    throw new OAuth2HttpException("DPoP handshake did not complete after " + handshakeRetries
+                        + " retries. Last error: " + e.getMessage(), e, false);
+                }
+                return getOAuth2AccessToken(handshakeRetries + 1);
             }
             throw new OAuth2HttpException(e.getMessage(), e, false);
         } catch (ApiException e) {

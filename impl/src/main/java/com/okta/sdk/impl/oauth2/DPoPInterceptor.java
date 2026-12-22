@@ -32,6 +32,7 @@ import org.apache.hc.client5.http.classic.ExecChainHandler;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpRequest;
 import org.slf4j.Logger;
@@ -80,29 +81,37 @@ public class DPoPInterceptor implements ExecChainHandler {
         throws IOException, HttpException {
         boolean tokenRequest = request.getRequestUri().equals(TOKEN_URI);
         
-        // Check if nonce has expired
-        if (nonce != null && nonceValidUntil.isBefore(Instant.now())) {
-            if (tokenRequest) {
-                log.debug("DPoP nonce expired on token request, will refresh it");
-                nonce = null;
-                nonceValidUntil = null;
-            } else {
-                // Nonce expired on regular API request - need to refresh access token to get new nonce
-                log.info("DPoP nonce expired on API request, triggering token refresh");
-                throw new DPoPNonceExpiredException();
-            }
+        // The nonce is only ever sent in token request proofs, so an expired nonce only matters there.
+        // Drop it and let the server hand out a fresh one (use_dpop_nonce) on the next token request.
+        if (tokenRequest && nonce != null && nonceValidUntil.isBefore(Instant.now())) {
+            log.debug("DPoP nonce expired on token request, will refresh it");
+            nonce = null;
+            nonceValidUntil = null;
         }
-        
+
         if (jwk != null) {
             processRequest(request, tokenRequest);
         }
         ClassicHttpResponse response = execChain.proceed(request, scope);
         if (tokenRequest) {
-            if (response.getCode() == 200 && nonce != null) {
-                log.info("DPoP handshake successful");
+            if (response.getCode() == 200) {
+                if (nonce != null) {
+                    log.info("DPoP handshake successful");
+                }
+                // RFC 9449 section 8: the server may supply a fresh nonce on any response
+                Header nonceHeader = response.getFirstHeader("dpop-nonce");
+                if (jwk != null && nonceHeader != null && StringUtils.isNotBlank(nonceHeader.getValue())) {
+                    updateNonce(nonceHeader.getValue());
+                }
             }
             if (response.getCode() == 400) {
-                JsonNode errorBody = OBJECT_MAPPER.readTree(response.getEntity().getContent());
+                // a 400 without a body must not mask the handshake outcome with an NPE
+                JsonNode errorBody;
+                try (HttpEntity entity = response.getEntity()) {
+                    errorBody = entity != null
+                        ? OBJECT_MAPPER.readTree(entity.getContent())
+                        : OBJECT_MAPPER.createObjectNode();
+                }
                 Header nonceHeader = response.getFirstHeader("dpop-nonce");
                 DPopHandshakeState handshakeState = handleHandshakeResponse(errorBody.get("error"), nonceHeader);
                 throw new DPoPHandshakeException(handshakeState, OBJECT_MAPPER.writeValueAsString(errorBody));
@@ -149,6 +158,11 @@ public class DPoPInterceptor implements ExecChainHandler {
         }
     }
 
+    private void updateNonce(String newNonce) {
+        this.nonce = newNonce;
+        this.nonceValidUntil = Instant.now().plusSeconds(NONCE_VALID_SECONDS);
+    }
+
     private DPopHandshakeState handleHandshakeResponse(JsonNode errorField, Header nonceHeader) {
         if (errorField != null && errorField.isTextual()) {
             switch (errorField.textValue()) {
@@ -161,15 +175,20 @@ public class DPoPInterceptor implements ExecChainHandler {
                     return DPopHandshakeState.FIRST_INVALID_DPOP_PROOF;
                 }
                 case "use_dpop_nonce": {
-                    if (nonce != null) {
-                        return DPopHandshakeState.REPEATED_USE_DPOP_NONCE;
-                    }
-                    if (nonceHeader == null) {
+                    if (nonceHeader == null || StringUtils.isBlank(nonceHeader.getValue())) {
                         return DPopHandshakeState.MISSING_DPOP_NONCE_HEADER;
                     }
+                    if (nonce != null) {
+                        if (nonce.equals(nonceHeader.getValue())) {
+                            //the server rejected the nonce we just sent, retrying would not help
+                            return DPopHandshakeState.REPEATED_USE_DPOP_NONCE;
+                        }
+                        log.info("DPoP nonce rotated by the server, retrying with the new nonce");
+                        updateNonce(nonceHeader.getValue());
+                        return DPopHandshakeState.ROTATED_USE_DPOP_NONCE;
+                    }
                     log.info("DPoP nonce obtained, finalizing handshake");
-                    this.nonce = nonceHeader.getValue();
-                    this.nonceValidUntil = Instant.now().plusSeconds(NONCE_VALID_SECONDS);
+                    updateNonce(nonceHeader.getValue());
                     return DPopHandshakeState.FIRST_USE_DPOP_NONCE;
                 }
                 default:
