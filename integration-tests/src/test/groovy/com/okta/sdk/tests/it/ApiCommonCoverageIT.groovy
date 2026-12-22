@@ -40,17 +40,17 @@ class ApiCommonCoverageIT extends ITSupport {
     private static final Logger logger = LoggerFactory.getLogger(ApiCommonCoverageIT)
 
 
-    // All 57 API classes from the JaCoCo coverage report
+    // 61 API classes: the JaCoCo-report set plus the APIs new in 26.0.0
     private static final List<Class> API_CLASSES = [
         AgentPoolsApi,
         ApiServiceIntegrationsApi,
         ApiTokenApi,
         ApplicationApi,
         ApplicationConnectionsApi,
-        ApplicationCrossAppAccessConnectionsApi,
         ApplicationFeaturesApi,
         ApplicationGrantsApi,
         ApplicationGroupsApi,
+        ApplicationInterclientTrustMappingsApi,
         ApplicationLogosApi,
         ApplicationPoliciesApi,
         ApplicationSsoApi,
@@ -68,12 +68,15 @@ class ApiCommonCoverageIT extends ITSupport {
         AuthorizationServerPoliciesApi,
         AuthorizationServerRulesApi,
         AuthorizationServerScopesApi,
+        BotProtectionApi,
+        CustomTelephonyProviderApi,
         GroupApi,
         GroupOwnerApi,
         GroupPushMappingApi,
         GroupRuleApi,
         OAuth2ResourceServerCredentialsKeysApi,
         OktaApplicationSettingsApi,
+        OktaManagedUserAccountApi,
         OrgSettingAdminApi,
         OrgSettingCommunicationApi,
         OrgSettingContactApi,
@@ -88,7 +91,6 @@ class ApiCommonCoverageIT extends ITSupport {
         SubscriptionApi,
         UserApi,
         UserAuthenticatorEnrollmentsApi,
-        UserClassificationApi,
         UserCredApi,
         UserFactorApi,
         UserGrantApi,

@@ -30,6 +30,7 @@ import com.okta.sdk.resource.api.TemplateApi
 import com.okta.sdk.resource.api.UserApi
 import com.okta.sdk.resource.api.UserTypeApi
 import com.okta.sdk.resource.model.GroupRule
+import com.okta.sdk.resource.model.PolicyType
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -118,7 +119,7 @@ class OktaOrgCleaner {
         PolicyApi policyApi = new PolicyApi(client)
 
         log.info("Deleting Policies:")
-        policyApi.listPolicies("OKTA_SIGN_ON", null, null, null, null, null, null, null).stream()
+        policyApi.listPolicies(PolicyType.OKTA_SIGN_ON, null, null, null, null, null, null, null).stream()
             .filter { it.getName().startsWith(prefix) && it.getName().matches(".*-${uuidRegex}.*") }
             .forEach {
                 log.info("\t ${it.getName()}")

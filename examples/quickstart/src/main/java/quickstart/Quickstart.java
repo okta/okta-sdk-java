@@ -91,7 +91,7 @@ public class Quickstart {
             println("User created with ID: " + userId);
 
             // You can look up user by ID
-            println("User lookup by ID: "+ Objects.requireNonNull(userApi.getUser(userId, null, null).getProfile()).getLogin());
+            println("User lookup by ID: "+ Objects.requireNonNull(userApi.getUser(userId, null).getProfile()).getLogin());
 
             // or by Email (using filter to search)
             List<User> usersByEmail = userApi.listUsers(null, null, "profile.email eq \"" + email + "\"", null, null, null, null, null, null, null);

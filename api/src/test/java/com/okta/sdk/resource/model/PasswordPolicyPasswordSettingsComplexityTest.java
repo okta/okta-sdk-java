@@ -33,22 +33,22 @@ public class PasswordPolicyPasswordSettingsComplexityTest {
 
     @Test
     public void deserialize_maxConsecutiveCharacters_isPopulated() throws Exception {
-        String json = "{\"minLength\":8,\"minLowerCase\":1,\"maxConsecutiveCharacters\":1}";
+        String json = "{\"minLength\":8,\"minLowerCase\":1,\"maxConsecutiveRepeatingCharacters\":1}";
 
         PasswordPolicyPasswordSettingsComplexity complexity =
             objectMapper.readValue(json, PasswordPolicyPasswordSettingsComplexity.class);
 
         assertEquals(complexity.getMinLength(), Integer.valueOf(8));
-        assertEquals(complexity.getMaxConsecutiveCharacters(), Integer.valueOf(1));
+        assertEquals(complexity.getMaxConsecutiveRepeatingCharacters(), Integer.valueOf(1));
     }
 
     @Test
     public void serialize_maxConsecutiveCharacters_isIncluded() throws Exception {
         PasswordPolicyPasswordSettingsComplexity complexity = new PasswordPolicyPasswordSettingsComplexity()
-            .maxConsecutiveCharacters(1);
+            .maxConsecutiveRepeatingCharacters(1);
 
         String json = objectMapper.writeValueAsString(complexity);
 
-        assertTrue(json.contains("\"maxConsecutiveCharacters\":1"), "expected maxConsecutiveCharacters in output, got: " + json);
+        assertTrue(json.contains("\"maxConsecutiveRepeatingCharacters\":1"), "expected maxConsecutiveCharacters in output, got: " + json);
     }
 }
