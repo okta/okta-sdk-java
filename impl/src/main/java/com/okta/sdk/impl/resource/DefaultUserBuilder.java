@@ -22,6 +22,7 @@ import com.okta.sdk.resource.user.UserBuilder;
 import com.okta.sdk.resource.client.ApiException;
 import com.okta.sdk.resource.api.UserApi;
 import com.okta.sdk.resource.model.AuthenticationProvider;
+import com.okta.sdk.resource.model.AuthenticationProviderType;
 import com.okta.sdk.resource.model.CreateUserRequest;
 import com.okta.sdk.resource.model.CreateUserRequestType;
 import com.okta.sdk.resource.model.PasswordCredential;
@@ -78,6 +79,7 @@ public class DefaultUserBuilder implements UserBuilder {
     private String mobilePhone;
     private Boolean active;
     private AuthenticationProvider provider;
+    private String providerName;
     private String userTypeId;
     private UserNextLogin nextLogin;
     private List<String> groupIds = new ArrayList<>();
@@ -286,6 +288,14 @@ public class DefaultUserBuilder implements UserBuilder {
 
     public UserBuilder setProvider(AuthenticationProvider provider) {
         this.provider = provider;
+        this.providerName = null;
+        return this;
+    }
+
+    @Override
+    public UserBuilder setProvider(AuthenticationProviderType type, String name) {
+        this.provider = new AuthenticationProvider().type(type);
+        this.providerName = name;
         return this;
     }
 
@@ -376,6 +386,12 @@ public class DefaultUserBuilder implements UserBuilder {
             AuthenticationProviderWritable providerWritable = new AuthenticationProviderWritable();
             // Convert enum by name since they have the same values
             providerWritable.setType(AuthenticationProviderTypeWritable.valueOf(provider.getType().name()));
+            // Okta silently ignores credentials.provider when name is missing. AuthenticationProvider
+            // has no setter for name, so prefer an explicit name, then fall back to the type value
+            // (e.g. FEDERATION), which Okta honors.
+            String name = providerName != null ? providerName
+                : provider.getName() != null ? provider.getName() : provider.getType().name();
+            providerWritable.setName(name);
             createCredentialsIfNeeded(createUserRequest).setProvider(providerWritable);
         }
 
