@@ -106,10 +106,12 @@ public class DPoPInterceptor implements ExecChainHandler {
             }
             if (response.getCode() == 400) {
                 // a 400 without a body must not mask the handshake outcome with an NPE
-                HttpEntity entity = response.getEntity();
-                JsonNode errorBody = entity != null
-                    ? OBJECT_MAPPER.readTree(entity.getContent())
-                    : OBJECT_MAPPER.createObjectNode();
+                JsonNode errorBody;
+                try (HttpEntity entity = response.getEntity()) {
+                    errorBody = entity != null
+                        ? OBJECT_MAPPER.readTree(entity.getContent())
+                        : OBJECT_MAPPER.createObjectNode();
+                }
                 Header nonceHeader = response.getFirstHeader("dpop-nonce");
                 DPopHandshakeState handshakeState = handleHandshakeResponse(errorBody.get("error"), nonceHeader);
                 throw new DPoPHandshakeException(handshakeState, OBJECT_MAPPER.writeValueAsString(errorBody));
